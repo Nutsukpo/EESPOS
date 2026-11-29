@@ -201,13 +201,13 @@
 
                                     @if($variation->image)
                                         <div class="mb-2">
-                                            <img src="{{ \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($variation->image) }}"
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($variation->image) }}"
                                                  alt="{{ $variation->name }}"
                                                  style="width:100px;height:100px;object-fit:cover;border-radius:8px;">
                                         </div>
                                     @elseif($product->image)
                                         <div class="mb-2">
-                                            <img src="{{ \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($product->image) }}"
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) }}"
                                                  alt="{{ $product->name }}"
                                                  style="width:100px;height:100px;object-fit:cover;border-radius:8px;">
                                             <small class="text-muted d-block">Showing the product's fallback image.</small>
