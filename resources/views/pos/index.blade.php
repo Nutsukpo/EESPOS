@@ -950,8 +950,9 @@
         background: #fff !important;
         font-family: 'Courier New', 'SF Mono', monospace !important;
         font-size: 11px !important;
-        line-height: 1.45;
-        padding: 12px !important;
+        font-weight: 700 !important;
+        line-height: 1.4;
+        padding: 8px !important;
     }
     .pos-receipt-classic .pos-receipt-brand {
         text-align: center;
@@ -1130,6 +1131,13 @@
         font-weight: 900 !important;
         font-size: 10px;
     }
+    .pos-receipt-classic .pos-receipt-footer .receipt-social {
+        display: block;
+        margin-top: 5px;
+        font-size: 10px !important;
+        font-weight: 900 !important;
+        letter-spacing: .03em;
+    }
 
     /* ===== Toast ===== */
     .pos-toast {
@@ -1167,7 +1175,7 @@
     @media print {
         @page {
             size: 80mm auto;
-            margin: 4mm;
+            margin: 0;
         }
 
         html, body {
@@ -1190,9 +1198,10 @@
             position: absolute !important;
             left: 0 !important;
             top: 0 !important;
-            width: 72mm !important;
-            max-width: 72mm !important;
-            padding: 2mm !important;
+            width: 76mm !important;
+            max-width: 76mm !important;
+            box-sizing: border-box !important;
+            padding: 0 2mm 8mm !important;
             margin: 0 !important;
             box-shadow: none !important;
             border: 0 !important;
@@ -1506,6 +1515,7 @@
                 <div class="pos-receipt-footer">
                     <div class="thanks">Thank you for your business!</div>
                     <div>Please retain this receipt for your records.</div>
+                    <div class="receipt-social">@eestechnologiesghana</div>
                 </div>
             </div>
         </section>
