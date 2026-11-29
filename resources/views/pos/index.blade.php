@@ -1062,32 +1062,50 @@
     }
     .pos-receipt-classic .pos-receipt-totals {
         border-top: 1px dashed #000;
-        padding-top: 6px;
+        border-bottom: 1px dashed #000;
+        padding: 6px 0;
+        margin-top: 2px;
         color: #000 !important;
         font-size: 10px !important;
+        font-family: 'Courier New', monospace !important;
     }
-    .pos-receipt-classic .pos-receipt-totals .row {
-        display: flex;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 2px 0;
+    .pos-receipt-classic .pos-receipt-totals .receipt-total-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        column-gap: 8px;
+        width: 100%;
+        margin: 0 !important;
+        padding: 3px 0;
         color: #000 !important;
+        font-size: 10px !important;
+        line-height: 1.4;
         font-weight: 700 !important;
     }
-    .pos-receipt-classic .pos-receipt-totals .row span {
+    .pos-receipt-classic .pos-receipt-totals .receipt-total-row span {
+        display: block;
         color: #000 !important;
         font-weight: inherit !important;
+        white-space: nowrap;
     }
-    .pos-receipt-classic .pos-receipt-totals .row.grand {
+    .pos-receipt-classic .pos-receipt-totals .receipt-total-row span:last-child {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    .pos-receipt-classic .pos-receipt-totals .receipt-total-row.grand {
         border-top: 1px solid #000;
-        margin-top: 4px;
-        padding-top: 6px;
+        margin-top: 4px !important;
+        padding-top: 7px;
+        font-size: 12px !important;
+        font-weight: 900 !important;
+    }
+    .pos-receipt-classic .pos-receipt-totals .receipt-total-row.paid {
         font-size: 11px !important;
         font-weight: 900 !important;
-        font-family: inherit !important;
     }
-    .pos-receipt-classic .pos-receipt-totals .row.paid {
+    .pos-receipt-classic .pos-receipt-totals .receipt-total-row.change {
         font-weight: 900 !important;
+        padding-bottom: 4px;
     }
     .pos-receipt-status {
         text-align: center;
@@ -1477,10 +1495,10 @@
                 </div>
 
                 <div class="pos-receipt-totals" id="posReceiptTotals">
-                    <div class="row"><span>SUBTOTAL</span><span id="posReceiptSubtotal">{{ $currencySymbol }}0.00</span></div>
-                    <div class="row grand"><span>ORDER TOTAL</span><span id="posReceiptTotal">{{ $currencySymbol }}0.00</span></div>
-                    <div class="row paid"><span>AMOUNT PAID</span><span id="posReceiptAmountPaid">{{ $currencySymbol }}0.00</span></div>
-                    <div class="row"><span>CHANGE</span><span id="posReceiptChange">{{ $currencySymbol }}0.00</span></div>
+                    <div class="receipt-total-row"><span>SUBTOTAL</span><span id="posReceiptSubtotal">{{ $currencySymbol }}0.00</span></div>
+                    <div class="receipt-total-row grand"><span>ORDER TOTAL</span><span id="posReceiptTotal">{{ $currencySymbol }}0.00</span></div>
+                    <div class="receipt-total-row paid"><span>AMOUNT PAID</span><span id="posReceiptAmountPaid">{{ $currencySymbol }}0.00</span></div>
+                    <div class="receipt-total-row change"><span>CHANGE</span><span id="posReceiptChange">{{ $currencySymbol }}0.00</span></div>
                 </div>
 
                 <div class="pos-receipt-status" id="posReceiptStatus">PENDING CHECKOUT</div>
