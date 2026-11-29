@@ -952,7 +952,7 @@
         font-size: 11px !important;
         font-weight: 700 !important;
         line-height: 1.4;
-        padding: 8px !important;
+        padding: 0 8px 8px !important;
     }
     .pos-receipt-classic .pos-receipt-brand {
         text-align: center;
@@ -1201,7 +1201,7 @@
             width: 76mm !important;
             max-width: 76mm !important;
             box-sizing: border-box !important;
-            padding: 0 2mm 8mm !important;
+            padding: 0 2mm 5mm !important;
             margin: 0 !important;
             box-shadow: none !important;
             border: 0 !important;
@@ -1505,6 +1505,8 @@
 
                 <div class="pos-receipt-totals" id="posReceiptTotals">
                     <div class="receipt-total-row"><span>SUBTOTAL</span><span id="posReceiptSubtotal">{{ $currencySymbol }}0.00</span></div>
+                    <div class="receipt-total-row"><span>DISCOUNT</span><span id="posReceiptDiscount">{{ $currencySymbol }}0.00</span></div>
+                    <div class="receipt-total-row"><span>TAX</span><span id="posReceiptTax">{{ $currencySymbol }}0.00</span></div>
                     <div class="receipt-total-row grand"><span>ORDER TOTAL</span><span id="posReceiptTotal">{{ $currencySymbol }}0.00</span></div>
                     <div class="receipt-total-row paid"><span>AMOUNT PAID</span><span id="posReceiptAmountPaid">{{ $currencySymbol }}0.00</span></div>
                     <div class="receipt-total-row change"><span>CHANGE</span><span id="posReceiptChange">{{ $currencySymbol }}0.00</span></div>
@@ -1926,6 +1928,8 @@ document.addEventListener('DOMContentLoaded', function () {
             : '<div class="pos-receipt-empty">No items added</div>';
 
         document.getElementById('posReceiptSubtotal').textContent = money(totals.subtotal);
+        document.getElementById('posReceiptDiscount').textContent = money(totals.discount);
+        document.getElementById('posReceiptTax').textContent = money(totals.tax);
         document.getElementById('posReceiptTotal').textContent = money(totals.total);
         document.getElementById('posReceiptAmountPaid').textContent = money(0);
         document.getElementById('posReceiptChange').textContent = money(0);
@@ -1947,6 +1951,8 @@ document.addEventListener('DOMContentLoaded', function () {
         `).join('');
 
         document.getElementById('posReceiptSubtotal').textContent = money(receipt.subtotal);
+        document.getElementById('posReceiptDiscount').textContent = money(receipt.discount);
+        document.getElementById('posReceiptTax').textContent = money(receipt.tax);
         document.getElementById('posReceiptTotal').textContent = money(receipt.total);
         document.getElementById('posReceiptAmountPaid').textContent = money(receipt.amountPaid);
         document.getElementById('posReceiptChange').textContent = money(receipt.change);
