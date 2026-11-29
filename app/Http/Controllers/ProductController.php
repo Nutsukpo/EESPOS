@@ -215,6 +215,7 @@ class ProductController extends Controller
 
             'variations' => ['required', 'array', 'min:1'],
             'variations.*.name' => ['required', 'string', 'max:255'],
+            'variations.*.image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'variations.*.sku' => [
                 'required',
                 'string',
@@ -259,11 +260,15 @@ class ProductController extends Controller
                 'image' => $imagePath,
             ]);
 
-            foreach ($validated['variations'] as $variationData) {
+            foreach ($validated['variations'] as $variationIndex => $variationData) {
+                $variationImagePath = $request->file("variations.{$variationIndex}.image")
+                    ->store('products/' . $business->id . '/variations', 'public');
+
                 $variation = $product->variations()->create([
                     'business_id' => $business->id,
                     'name' => $variationData['name'],
                     'sku' => trim($variationData['sku']),
+                    'image' => $variationImagePath,
                     'cost_price' => $variationData['cost_price'],
                     'selling_price' => $variationData['selling_price'],
                     'tax_status' => $variationData['tax_status'],
@@ -383,6 +388,7 @@ class ProductController extends Controller
             'variations' => ['required', 'array', 'min:1'],
             'variations.*.id' => ['nullable', 'integer'],
             'variations.*.name' => ['required', 'string', 'max:255'],
+            'variations.*.image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'variations.*.sku' => ['required', 'string', 'max:255', 'distinct'],
             'variations.*.cost_price' => ['required', 'numeric', 'min:0'],
             'variations.*.selling_price' => ['required', 'numeric', 'min:0'],
@@ -441,7 +447,18 @@ class ProductController extends Controller
             }
         }
 
+        foreach ($validated['variations'] as $variationIndex => $variationData) {
+            if (empty($variationData['id']) &&
+                !$request->hasFile("variations.{$variationIndex}.image")) {
+                throw ValidationException::withMessages([
+                    "variations.{$variationIndex}.image" =>
+                        'An image is required for every new variation.',
+                ]);
+            }
+        }
+
         $oldImagePath = $product->image;
+        $oldVariationImagePaths = [];
 
         $newImagePath = $request->hasFile('image')
             ? $request->file('image')->store('products/' . $business->id, 'public')
@@ -451,7 +468,9 @@ class ProductController extends Controller
             $validated,
             $business,
             $product,
-            $newImagePath
+            $newImagePath,
+            $request,
+            &$oldVariationImagePaths
         ) {
             $product->update([
                 'category_id' => $validated['category_id'] ?? null,
@@ -463,7 +482,7 @@ class ProductController extends Controller
                 'image' => $newImagePath ?? $product->image,
             ]);
 
-            foreach ($validated['variations'] as $variationData) {
+            foreach ($validated['variations'] as $variationIndex => $variationData) {
                 $variationValues = [
                     'name' => $variationData['name'],
                     'sku' => trim($variationData['sku']),
@@ -474,12 +493,24 @@ class ProductController extends Controller
                     'tax_inclusive' => $variationData['tax_inclusive'] ?? false,
                 ];
 
+                if ($request->hasFile("variations.{$variationIndex}.image")) {
+                    $variationImagePath = $request->file("variations.{$variationIndex}.image")
+                        ->store('products/' . $business->id . '/variations', 'public');
+
+                    $variationValues['image'] = $variationImagePath;
+                }
+
                 if (!empty($variationData['id'])) {
-                    $product->variations()
+                    $existingVariation = $product->variations()
                         ->where('business_id', $business->id)
                         ->whereKey($variationData['id'])
-                        ->firstOrFail()
-                        ->update($variationValues);
+                        ->firstOrFail();
+
+                    if (!empty($variationValues['image']) && $existingVariation->image) {
+                        $oldVariationImagePaths[] = $existingVariation->image;
+                    }
+
+                    $existingVariation->update($variationValues);
                 } else {
                     $variation = $product->variations()->create(array_merge(
                         $variationValues,
@@ -510,6 +541,10 @@ class ProductController extends Controller
             Storage::disk('public')->delete($oldImagePath);
         }
 
+        foreach (array_unique($oldVariationImagePaths) as $oldVariationImagePath) {
+            Storage::disk('public')->delete($oldVariationImagePath);
+        }
+
         return redirect()
             ->route('business.products.index', ['business' => $business->slug])
             ->with('success', 'Product updated successfully. Stock quantities were not changed.');
@@ -523,6 +558,13 @@ class ProductController extends Controller
             ->with('variations')
             ->findOrFail($product);
 
+        $variationImagePaths = $product->variations
+            ->pluck('image')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
         DB::transaction(function () use ($product) {
             foreach ($product->variations as $variation) {
                 $variation->delete();
@@ -530,6 +572,10 @@ class ProductController extends Controller
 
             $product->delete();
         });
+
+        foreach ($variationImagePaths as $variationImagePath) {
+            Storage::disk('public')->delete($variationImagePath);
+        }
 
         return redirect()
             ->route('business.products.index', ['business' => $business->slug])

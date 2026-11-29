@@ -293,10 +293,27 @@
                                 @endphp
                                 <tr>
                                     <td>
-                                        <div class="stock-name">{{ $product?->name ?? 'Unavailable product' }}</div>
-                                        <div class="stock-muted">
-                                            {{ $variation?->name ?? 'Variation unavailable' }}
-                                            @if($variation?->sku) · SKU: {{ $variation->sku }} @endif
+                                        @php
+                                            $variationImage = $variation?->image ?: $product?->image;
+                                        @endphp
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if($variationImage)
+                                                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($variationImage) }}"
+                                                     alt="{{ $variation?->name ?? 'Product' }}"
+                                                     style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
+                                            @else
+                                                <div class="d-flex align-items-center justify-content-center bg-light rounded"
+                                                     style="width:44px;height:44px;flex-shrink:0;">
+                                                    <i class="fas fa-box text-secondary"></i>
+                                                </div>
+                                            @endif
+                                            <div>
+                                                <div class="stock-name">{{ $product?->name ?? 'Unavailable product' }}</div>
+                                                <div class="stock-muted">
+                                                    {{ $variation?->name ?? 'Variation unavailable' }}
+                                                    @if($variation?->sku) · SKU: {{ $variation->sku }} @endif
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                     <td>

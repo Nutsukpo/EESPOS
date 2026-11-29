@@ -16,6 +16,7 @@ class ProductVariation extends Model
         'product_id',
         'name',
         'sku',
+        'image',
         'attributes',
         'cost_price',
         'selling_price',

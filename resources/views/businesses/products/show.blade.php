@@ -76,7 +76,24 @@
                     @foreach($product->variations as $variation)
                         @forelse($variation->inventories as $inventory)
                             <tr>
-                                <td>{{ $variation->name }}</td>
+                                <td>
+                                    @php
+                                        $variationImage = $variation->image ?: $product->image;
+                                    @endphp
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if($variationImage)
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($variationImage) }}"
+                                                 alt="{{ $variation->name }}"
+                                                 style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
+                                        @else
+                                            <div class="d-flex align-items-center justify-content-center bg-light rounded"
+                                                 style="width:44px;height:44px;">
+                                                <i class="fas fa-box text-secondary"></i>
+                                            </div>
+                                        @endif
+                                        <span>{{ $variation->name }}</span>
+                                    </div>
+                                </td>
                                 <td>{{ $variation->sku }}</td>
                                 <td>{{ number_format((float) $variation->cost_price, 2) }}</td>
                                 <td>{{ number_format((float) $variation->selling_price, 2) }}</td>
@@ -87,7 +104,24 @@
                             </tr>
                         @empty
                             <tr>
-                                <td>{{ $variation->name }}</td>
+                                <td>
+                                    @php
+                                        $variationImage = $variation->image ?: $product->image;
+                                    @endphp
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if($variationImage)
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($variationImage) }}"
+                                                 alt="{{ $variation->name }}"
+                                                 style="width:44px;height:44px;object-fit:cover;border-radius:8px;">
+                                        @else
+                                            <div class="d-flex align-items-center justify-content-center bg-light rounded"
+                                                 style="width:44px;height:44px;">
+                                                <i class="fas fa-box text-secondary"></i>
+                                            </div>
+                                        @endif
+                                        <span>{{ $variation->name }}</span>
+                                    </div>
+                                </td>
                                 <td>{{ $variation->sku }}</td>
                                 <td>{{ number_format((float) $variation->cost_price, 2) }}</td>
                                 <td>{{ number_format((float) $variation->selling_price, 2) }}</td>

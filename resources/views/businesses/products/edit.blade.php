@@ -195,6 +195,38 @@
                                         </label>
                                     </div>
                                 </div>
+
+                                <div class="col-12">
+                                    <label class="form-label">Variation Image</label>
+
+                                    @if($variation->image)
+                                        <div class="mb-2">
+                                            <img src="{{ \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($variation->image) }}"
+                                                 alt="{{ $variation->name }}"
+                                                 style="width:100px;height:100px;object-fit:cover;border-radius:8px;">
+                                        </div>
+                                    @elseif($product->image)
+                                        <div class="mb-2">
+                                            <img src="{{ \\Illuminate\\Support\\Facades\\Storage::disk('public')->url($product->image) }}"
+                                                 alt="{{ $product->name }}"
+                                                 style="width:100px;height:100px;object-fit:cover;border-radius:8px;">
+                                            <small class="text-muted d-block">Showing the product's fallback image.</small>
+                                        </div>
+                                    @else
+                                        <small class="text-muted d-block mb-2">No image uploaded yet.</small>
+                                    @endif
+
+                                    <input type="file"
+                                           name="variations[{{ $index }}][image]"
+                                           class="form-control variation-image-input"
+                                           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                                    <small class="text-muted">Choose a new image only if you want to replace the current one. Maximum 2MB.</small>
+
+                                    <div class="mt-2 variation-image-preview-wrap" style="display:none;">
+                                        <img class="variation-image-preview" src="" alt="New variation preview"
+                                             style="width:100px;height:100px;object-fit:cover;border-radius:8px;">
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     @endforeach
@@ -295,6 +327,19 @@ document.addEventListener('DOMContentLoaded', function () {
                             </label>
                         </div>
                     </div>
+                    <div class="col-12">
+                        <label class="form-label">Variation Image <span class="text-danger">*</span></label>
+                        <input type="file"
+                               name="variations[${index}][image]"
+                               class="form-control variation-image-input"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                               required>
+                        <small class="text-muted">JPG, JPEG, PNG or WEBP. Maximum 2MB.</small>
+                        <div class="mt-2 variation-image-preview-wrap" style="display:none;">
+                            <img class="variation-image-preview" src="" alt="Variation preview"
+                                 style="width:100px;height:100px;object-fit:cover;border-radius:8px;">
+                        </div>
+                    </div>
                 </div>
             </div>`;
     }
@@ -309,6 +354,36 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.target.classList.contains('remove-variation')) {
             event.target.closest('[data-new="1"]').remove();
         }
+    });
+
+    container.addEventListener('change', function (event) {
+        if (!event.target.classList.contains('variation-image-input')) return;
+
+        const input = event.target;
+        const file = input.files[0];
+        const item = input.closest('.variation-item');
+        const previewWrap = item.querySelector('.variation-image-preview-wrap');
+        const preview = item.querySelector('.variation-image-preview');
+
+        if (!file) {
+            previewWrap.style.display = 'none';
+            return;
+        }
+
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+            file.size > 2 * 1024 * 1024) {
+            alert('Please select a JPG, JPEG, PNG or WEBP image no larger than 2MB.');
+            input.value = '';
+            previewWrap.style.display = 'none';
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (event) {
+            preview.src = event.target.result;
+            previewWrap.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
     });
 
     imageInput.addEventListener('change', function () {

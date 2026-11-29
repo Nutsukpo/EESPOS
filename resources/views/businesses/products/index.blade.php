@@ -161,7 +161,8 @@
                     @forelse($products as $product)
                         @php
                             $firstVariation = $product->variations->first();
-                            $imageUrl = $product->image ? \Illuminate\Support\Facades\Storage::disk('public')->url($product->image) : null;
+                            $imagePath = $firstVariation?->image ?: $product->image;
+                            $imageUrl = $imagePath ? \Illuminate\Support\Facades\Storage::disk('public')->url($imagePath) : null;
                         @endphp
                         <tr>
                             <td>

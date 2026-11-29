@@ -161,7 +161,7 @@ class PosController extends Controller
                 'barcode' => $variation->barcodes->firstWhere('is_primary', true)?->barcode
                     ?? $variation->barcodes->first()?->barcode,
                 'category' => $variation->product->category?->name,
-                'image' => $variation->product->image,
+                'image' => $variation->image ?: $variation->product->image,
                 'selling_price' => (float) $variation->selling_price,
                 'tax_status' => $variation->tax_status,
                 'tax_rate' => (float) $variation->tax_rate,
