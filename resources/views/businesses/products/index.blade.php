@@ -18,11 +18,29 @@
     .product-filters input,.product-filters select { min-height:41px; border:1px solid #dfe8e2; border-radius:9px; padding:8px 11px; font-size:.77rem; background:#fff; color:#263b30; }
     .product-search { flex:1; min-width:190px; }
     .filter-btn { border:0; border-radius:9px; background:#173b2d; color:#fff; padding:9px 16px; font-size:.76rem; font-weight:700; }
-    .product-table { width:100%; border-collapse:collapse; }
+    .product-table-wrap { width:100%; overflow-x:auto; }
+    .product-table { width:100%; min-width:1280px; border-collapse:collapse; }
+    .product-table th:last-child,
+    .product-table td:last-child {
+        position:sticky;
+        right:0;
+        z-index:2;
+        min-width:112px;
+        background:#fff;
+        box-shadow:-5px 0 8px rgba(20,50,35,.07);
+    }
+    .product-table th:last-child { z-index:3; background:#f7faf8; }
+    body.dark-mode .product-table td:last-child { background:#111b2d; }
+    body.dark-mode .product-table th:last-child { background:#172033; }
     .product-table th { background:#f7faf8; color:#718078; font-size:.66rem; text-transform:uppercase; letter-spacing:.05em; padding:13px 15px; white-space:nowrap; }
     .product-table td { padding:13px 15px; border-top:1px solid #edf1ee; font-size:.76rem; vertical-align:middle; color:#34483c; }
     .product-thumb { width:45px; height:45px; border-radius:9px; object-fit:cover; background:#edf3ef; }
     .product-name { font-weight:750; color:#1b3326; }
+    .variation-price-list { display:flex; flex-direction:column; gap:5px; min-width:105px; }
+    .variation-price-row { display:flex; justify-content:space-between; align-items:center; gap:12px; white-space:nowrap; }
+    .variation-price-name { color:#718078; font-size:.68rem; }
+    .variation-price-value { color:#173b2d; font-weight:750; }
+    body.dark-mode .variation-price-value { color:#d5e0d8; }
     .product-muted { color:#89968e; font-size:.68rem; margin-top:3px; }
     .product-actions form { display:inline-flex; }
     .product-table td form { margin:0; }
@@ -47,7 +65,7 @@
     body.dark-mode .product-table td { border-color:#26344a; color:#d5e0d8; }
     body.dark-mode .product-name { color:#f1f5f2; }
     body.dark-mode .product-filters { border-color:#26344a; }
-    @media(max-width:767px) { .product-table-wrap { overflow-x:auto; } .product-table { min-width:1250px; } }
+    @media(max-width:767px) { .product-table-wrap { overflow-x:auto; } .product-table { min-width:1350px; } }
 </style>
 @endsection
 
@@ -146,6 +164,7 @@
                         <th>Item Description</th>
                         <th>Category</th>
                         <!-- <th>Type</th> -->
+                        <th>Cost Price</th>
                         <th>Selling Price</th>
                         <th>Opening Stock</th>
                         <th>Current Stock</th>
@@ -183,6 +202,18 @@
                             <td>{{ $firstVariation?->sku ?? '—' }}</td>
                             <td>{{ $product->category?->name ?? 'Uncategorized' }}</td>
                             <!-- <td><span class="type-pill">{{ ucfirst($product->product_type) }}</span></td> -->
+                            <td>
+                                <div class="variation-price-list">
+                                    @forelse($product->variations as $variation)
+                                        <div class="variation-price-row">
+                                            <span class="variation-price-name">{{ $variation->name ?: 'Variation' }}</span>
+                                            <strong class="variation-price-value">{{ number_format((float) $variation->cost_price, 2) }}</strong>
+                                        </div>
+                                    @empty
+                                        —
+                                    @endforelse
+                                </div>
+                            </td>
                             <td>{{ $firstVariation ? number_format((float)$firstVariation->selling_price, 2) : '—' }}</td>
                             <td>{{ number_format($product->opening_stock, 2) }}</td>
                             <td><strong>{{ number_format($product->current_stock, 2) }}</strong></td>
@@ -253,7 +284,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="13">
+                            <td colspan="14">
                                 <div class="empty-products">
                                     <i class="fas fa-box-open d-block"></i>
                                     <strong>No products found</strong>
