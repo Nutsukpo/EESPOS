@@ -900,16 +900,14 @@
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <button type="button" class="dropdown-item" disabled>
+                                <a href="{{ route('profile.edit') }}" class="dropdown-item">
                                     <i class="fas fa-user me-2"></i>My Profile
-                                    <small class="text-muted ms-1">Soon</small>
-                                </button>
+                                </a>
                             </li>
                             <li>
-                                <button type="button" class="dropdown-item" disabled>
-                                    <i class="fas fa-gear me-2"></i>Settings
-                                    <small class="text-muted ms-1">Soon</small>
-                                </button>
+                                <a href="{{ route('security.edit') }}" class="dropdown-item">
+                                    <i class="fas fa-lock me-2"></i>Reset Password
+                                </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
