@@ -110,6 +110,14 @@
 
                     <div class="stock-form-grid">
                         <div class="stock-field">
+                            <label for="product_variation_search">Search Product / Variation</label>
+                            <input
+                                id="product_variation_search"
+                                type="search"
+                                placeholder="Type product name, variation or SKU..."
+                                autocomplete="off"
+                                style="margin-bottom:8px;"
+                            >
                             <label for="product_variation_id">Product / Variation *</label>
                             <select id="product_variation_id" name="product_variation_id" required>
                                 <option value="">Select product</option>
@@ -414,4 +422,51 @@
         </div>
     @endif
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('product_variation_search');
+    const productSelect = document.getElementById('product_variation_id');
+
+    if (!searchInput || !productSelect) return;
+
+    const noResults = document.createElement('small');
+    noResults.textContent = 'No matching products found.';
+    noResults.style.display = 'none';
+    noResults.style.color = '#dc3545';
+    noResults.style.marginTop = '5px';
+    searchInput.insertAdjacentElement('afterend', noResults);
+
+    searchInput.addEventListener('input', function () {
+        const term = this.value.trim().toLowerCase();
+        let matches = 0;
+
+        Array.from(productSelect.options).forEach(function (option, index) {
+            if (index === 0) return;
+
+            const matched = option.textContent.toLowerCase().includes(term);
+            option.hidden = !matched;
+            if (matched) matches++;
+        });
+
+        if (productSelect.selectedOptions.length &&
+            productSelect.selectedOptions[0].hidden) {
+            productSelect.value = '';
+        }
+
+        noResults.style.display = matches === 0 ? 'block' : 'none';
+    });
+
+    productSelect.addEventListener('change', function () {
+        if (this.value) {
+            searchInput.value = '';
+            Array.from(this.options).forEach(function (option) {
+                option.hidden = false;
+            });
+            noResults.style.display = 'none';
+        }
+    });
+});
+</script>
+
 @endsection
