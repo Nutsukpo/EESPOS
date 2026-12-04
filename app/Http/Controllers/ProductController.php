@@ -26,6 +26,23 @@ class ProductController extends Controller
         return $business;
     }
 
+    private function accessibleBranches(Request $request, Business $business)
+    {
+        $user = $request->user();
+
+        $query = Branch::query()
+            ->where('business_id', $business->id)
+            ->where('is_active', true);
+
+        if ((int) $business->owner_id !== (int) $user->id) {
+            $query->whereHas('users', function ($users) use ($user) {
+                $users->where('users.id', $user->id);
+            });
+        }
+
+        return $query->orderByDesc('is_main')->orderBy('name');
+    }
+
     public function index(Request $request, Business $business)
     {
         abort_unless($request->user()->can('products.view'), 403);
@@ -357,10 +374,49 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
 
+        $canAdjustStock = $request->user()->can('inventory.adjust');
+        $branches = $canAdjustStock
+            ? $this->accessibleBranches($request, $business)->get()
+            : collect();
+
+        $selectedBranch = $branches->firstWhere(
+            'id',
+            (int) $request->query('branch_id')
+        ) ?? $branches->firstWhere('is_main', true) ?? $branches->first();
+
+        $inventories = collect();
+        $stockBatches = collect();
+
+        if ($selectedBranch) {
+            $variationIds = $product->variations->pluck('id');
+
+            $inventories = BranchInventory::query()
+                ->where('business_id', $business->id)
+                ->where('branch_id', $selectedBranch->id)
+                ->whereIn('product_variation_id', $variationIds)
+                ->get()
+                ->keyBy('product_variation_id');
+
+            $stockBatches = StockBatch::query()
+                ->where('business_id', $business->id)
+                ->where('branch_id', $selectedBranch->id)
+                ->whereIn('product_variation_id', $variationIds)
+                ->orderByRaw('expiry_date IS NULL')
+                ->orderBy('expiry_date')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('product_variation_id');
+        }
+
         return view('businesses.products.edit', compact(
             'business',
             'product',
-            'categories'
+            'categories',
+            'canAdjustStock',
+            'branches',
+            'selectedBranch',
+            'inventories',
+            'stockBatches'
         ));
     }
 
@@ -371,6 +427,12 @@ class ProductController extends Controller
         $product = Product::where('business_id', $business->id)
             ->with('variations')
             ->findOrFail($product);
+
+        $canAdjustStock = $request->user()->can('inventory.adjust');
+
+        if ($request->exists('stock') && !$canAdjustStock) {
+            abort(403);
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -398,6 +460,28 @@ class ProductController extends Controller
             ],
             'variations.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'variations.*.tax_inclusive' => ['nullable', 'boolean'],
+            'branch_id' => ['required_with:stock', 'nullable', 'integer'],
+            'stock' => ['sometimes', 'array'],
+            'stock.*.target_quantity' => [
+                'required',
+                'numeric',
+                'min:0',
+                'regex:/^\\d+(?:\\.\\d{1,4})?$/',
+            ],
+            'stock.*.minimum_stock' => [
+                'required',
+                'numeric',
+                'min:0',
+                'regex:/^\\d+(?:\\.\\d{1,4})?$/',
+            ],
+            'stock.*.new_batch_number' => ['nullable', 'string', 'max:255'],
+            'stock.*.new_batch_expiry_date' => [
+                'nullable',
+                'date',
+                'after_or_equal:today',
+            ],
+            'stock.*.batch_expiry_dates' => ['sometimes', 'array'],
+            'stock.*.batch_expiry_dates.*' => ['nullable', 'date'],
         ]);
 
         if ($validated['product_type'] === 'simple' &&
@@ -417,6 +501,30 @@ class ProductController extends Controller
             throw ValidationException::withMessages([
                 'variations' => 'Existing variations cannot be removed here because they may have stock history.',
             ]);
+        }
+
+        $stockBranch = null;
+
+        if (!empty($validated['stock'])) {
+            $stockBranch = $this->accessibleBranches($request, $business)
+                ->whereKey($validated['branch_id'])
+                ->first();
+
+            if (!$stockBranch) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'You do not have access to the selected branch.',
+                ]);
+            }
+
+            $submittedStockIds = collect(array_keys($validated['stock']))
+                ->map(fn ($id) => (int) $id);
+
+            if ($existingIds->diff($submittedStockIds)->isNotEmpty() ||
+                $submittedStockIds->diff($existingIds)->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'stock' => 'Stock adjustments must match the existing variations of this product.',
+                ]);
+            }
         }
 
         foreach ($validated['variations'] as $variationData) {
@@ -470,6 +578,7 @@ class ProductController extends Controller
             $product,
             $newImagePath,
             $request,
+            $stockBranch,
             &$oldVariationImagePaths
         ) {
             $product->update([
@@ -535,6 +644,161 @@ class ProductController extends Controller
                     }
                 }
             }
+
+            if ($stockBranch && !empty($validated['stock'])) {
+                foreach ($validated['stock'] as $variationId => $stockData) {
+                    $variationId = (int) $variationId;
+
+                    $inventory = BranchInventory::query()
+                        ->where('business_id', $business->id)
+                        ->where('branch_id', $stockBranch->id)
+                        ->where('product_variation_id', $variationId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$inventory) {
+                        $inventory = BranchInventory::create([
+                            'business_id' => $business->id,
+                            'branch_id' => $stockBranch->id,
+                            'product_variation_id' => $variationId,
+                            'quantity' => 0,
+                            'minimum_stock' => 0,
+                        ]);
+
+                        $inventory = BranchInventory::query()
+                            ->whereKey($inventory->id)
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                    }
+
+                    $currentQuantity = round((float) $inventory->quantity, 4);
+                    $targetQuantity = round((float) $stockData['target_quantity'], 4);
+                    $difference = round($targetQuantity - $currentQuantity, 4);
+
+                    if ($difference < 0) {
+                        $batches = StockBatch::query()
+                            ->where('business_id', $business->id)
+                            ->where('branch_id', $stockBranch->id)
+                            ->where('product_variation_id', $variationId)
+                            ->where('quantity', '>', 0)
+                            ->orderByRaw('expiry_date IS NULL')
+                            ->orderBy('expiry_date')
+                            ->orderBy('id')
+                            ->lockForUpdate()
+                            ->get();
+
+                        $batchTotal = round(
+                            (float) $batches->sum(fn ($batch) => (float) $batch->quantity),
+                            4
+                        );
+
+                        if (abs($batchTotal - $currentQuantity) > 0.0001) {
+                            throw ValidationException::withMessages([
+                                'stock' => 'Stock for this variation cannot be reduced because its batch total does not match the branch inventory balance. Please reconcile it in Stock Management first.',
+                            ]);
+                        }
+
+                        $reductionRemaining = abs($difference);
+
+                        if ($batchTotal + 0.0001 < $reductionRemaining) {
+                            throw ValidationException::withMessages([
+                                'stock' => 'The requested stock reduction exceeds the available batch quantities.',
+                            ]);
+                        }
+
+                        foreach ($batches as $batch) {
+                            if ($reductionRemaining <= 0) {
+                                break;
+                            }
+
+                            $available = round((float) $batch->quantity, 4);
+                            $taken = min($available, $reductionRemaining);
+
+                            if ($taken <= 0) {
+                                continue;
+                            }
+
+                            $batch->quantity = round($available - $taken, 4);
+                            $batch->save();
+
+                            StockMovement::create([
+                                'business_id' => $business->id,
+                                'branch_id' => $stockBranch->id,
+                                'product_variation_id' => $variationId,
+                                'stock_batch_id' => $batch->id,
+                                'user_id' => $request->user()->id,
+                                'movement_type' => 'adjustment',
+                                'direction' => 'out',
+                                'quantity' => $taken,
+                                'reference_type' => StockBatch::class,
+                                'reference_id' => $batch->id,
+                                'reference_number' => $batch->batch_number,
+                                'notes' => 'Stock reduction recorded from product edit.',
+                                'moved_at' => now(),
+                            ]);
+
+                            $reductionRemaining = round($reductionRemaining - $taken, 4);
+                        }
+
+                        if ($reductionRemaining > 0.0001) {
+                            throw ValidationException::withMessages([
+                                'stock' => 'The requested reduction could not be fully allocated to stock batches.',
+                            ]);
+                        }
+                    } elseif ($difference > 0) {
+                        $increase = $difference;
+
+                        $batch = StockBatch::create([
+                            'business_id' => $business->id,
+                            'branch_id' => $stockBranch->id,
+                            'product_variation_id' => $variationId,
+                            'batch_number' => $stockData['new_batch_number'] ?? null,
+                            'expiry_date' => $stockData['new_batch_expiry_date'] ?? null,
+                            'received_quantity' => $increase,
+                            'quantity' => $increase,
+                            'received_at' => now(),
+                            'created_by' => $request->user()->id,
+                            'notes' => 'Stock increase recorded from product edit.',
+                        ]);
+
+                        StockMovement::create([
+                            'business_id' => $business->id,
+                            'branch_id' => $stockBranch->id,
+                            'product_variation_id' => $variationId,
+                            'stock_batch_id' => $batch->id,
+                            'user_id' => $request->user()->id,
+                            'movement_type' => 'adjustment',
+                            'direction' => 'in',
+                            'quantity' => $increase,
+                            'reference_type' => StockBatch::class,
+                            'reference_id' => $batch->id,
+                            'reference_number' => $batch->batch_number,
+                            'notes' => 'Stock increase recorded from product edit.',
+                            'moved_at' => now(),
+                        ]);
+
+                        $inventory->last_stocked_at = now();
+                    }
+
+                    $inventory->quantity = $targetQuantity;
+                    $inventory->minimum_stock = round((float) $stockData['minimum_stock'], 4);
+                    $inventory->save();
+
+                    // Update expiry dates on existing batches without changing quantities.
+                    foreach (($stockData['batch_expiry_dates'] ?? []) as $batchId => $expiryDate) {
+                        $batch = StockBatch::query()
+                            ->where('business_id', $business->id)
+                            ->where('branch_id', $stockBranch->id)
+                            ->where('product_variation_id', $variationId)
+                            ->whereKey($batchId)
+                            ->lockForUpdate()
+                            ->firstOrFail();
+
+                        $batch->expiry_date = $expiryDate ?: null;
+                        $batch->save();
+                    }
+                }
+            }
         });
 
         if ($newImagePath && $oldImagePath) {
@@ -547,7 +811,7 @@ class ProductController extends Controller
 
         return redirect()
             ->route('business.products.index', ['business' => $business->slug])
-            ->with('success', 'Product updated successfully. Stock quantities were not changed.');
+            ->with('success', 'Product and selected-branch details updated successfully. Stock changes were recorded in the movement history.');
     }
 
     public function destroy(Request $request, Business $business, int $product)
