@@ -742,6 +742,47 @@
             color: #a5b1a9;
         }
 
+        .password-input-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .password-input-wrap input {
+            padding-right: 48px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 13px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #829188;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        .password-toggle:hover {
+            color: var(--green2);
+        }
+
+        .password-toggle:focus-visible {
+            outline: 2px solid var(--green2);
+            outline-offset: 2px;
+        }
+
+        .password-toggle svg {
+            width: 19px;
+            height: 19px;
+        }
+
         .field input:focus {
             border-color: var(--green2);
             background: white;
@@ -890,6 +931,371 @@
                 animation-iteration-count: 1 !important;
             }
         }
+
+
+        /* ======================================
+           EES PREMIUM LOGIN COLOUR REFRESH
+        ====================================== */
+
+        :root {
+            --green: #103d2b;
+            --green2: #176342;
+            --gold: #f2a93b;
+            --ink: #14271d;
+            --muted: #65766b;
+        }
+
+        body {
+            background: #f1f5f1;
+            color: #14271d;
+        }
+
+        .visual-panel {
+            background: #103d2b;
+        }
+
+        .store-scene {
+            background:
+                linear-gradient(
+                    180deg,
+                    #dcebdc 0%,
+                    #a9c9ad 48%,
+                    #719a78 100%
+                );
+        }
+
+        .ceiling {
+            background: linear-gradient(
+                180deg,
+                #ffffff 0%,
+                #e8f0e5 100%
+            );
+            border-bottom-color: #9dbb9f;
+        }
+
+        .back-wall {
+            background:
+                radial-gradient(
+                    ellipse at center,
+                    rgba(255,255,255,.35),
+                    transparent 70%
+                ),
+                linear-gradient(
+                    90deg,
+                    #8eb697,
+                    #b1d0b1 50%,
+                    #8eb697
+                );
+        }
+
+        .store-sign {
+            background: #103d2b;
+            border: 1px solid rgba(242,169,59,.65);
+            box-shadow: 0 9px 24px rgba(10,40,25,.28);
+        }
+
+        .shelf {
+            background: #a9c29f;
+            border-color: #65452e;
+            border-top-color: #402d21;
+            box-shadow: 0 16px 30px rgba(20,52,30,.28);
+        }
+
+        .shelf-label {
+            color: #173e29;
+        }
+
+        .shelf-level {
+            border-bottom-color: #65452e;
+        }
+
+        .floor {
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0,
+                    transparent 100px,
+                    rgba(30,73,42,.15) 101px,
+                    rgba(30,73,42,.15) 103px
+                ),
+                linear-gradient(
+                    180deg,
+                    #91ae88,
+                    #587b5c
+                );
+        }
+
+        .fresh-display {
+            background: rgba(255,255,255,.92);
+            box-shadow: 0 10px 25px rgba(20,55,30,.16);
+        }
+
+        .fresh-caption {
+            color: #17442c;
+        }
+
+        .scene-shade {
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(10,43,28,.20),
+                    transparent 78%
+                ),
+                linear-gradient(
+                    0deg,
+                    rgba(8,39,25,.82),
+                    transparent 63%
+                );
+        }
+
+        .brand-icon {
+            background: #f2a93b;
+            color: #103d2b;
+            box-shadow: 0 9px 25px rgba(0,0,0,.22);
+        }
+
+        .brand-name {
+            color: #ffffff;
+            text-shadow: 0 2px 12px rgba(0,0,0,.2);
+        }
+
+        .brand-subtitle {
+            color: rgba(255,255,255,.88);
+        }
+
+        .brand-badge {
+            border-color: rgba(255,255,255,.36);
+            background: rgba(9,49,31,.48);
+            color: #ffffff;
+        }
+
+        .brand-content h1 {
+            color: #ffffff;
+            text-shadow: 0 3px 20px rgba(0,0,0,.22);
+        }
+
+        .brand-content h1 strong {
+            color: #ffc45d;
+        }
+
+        .brand-content p {
+            color: rgba(255,255,255,.94);
+        }
+
+        .brand-footer {
+            border-top-color: rgba(255,255,255,.30);
+            color: rgba(255,255,255,.88);
+        }
+
+        .online-dot {
+            background: #62e6a3;
+            box-shadow: 0 0 10px rgba(98,230,163,.5);
+        }
+
+        .form-panel {
+            background:
+                radial-gradient(
+                    circle at 95% 5%,
+                    #dcebdd 0,
+                    transparent 38%
+                ),
+                linear-gradient(
+                    145deg,
+                    #f8faf7,
+                    #edf3ed
+                );
+        }
+
+        .form-card {
+            border: 1px solid #dce7dd;
+            background: #ffffff;
+            box-shadow:
+                0 25px 65px rgba(16,61,43,.12),
+                0 5px 16px rgba(16,61,43,.05);
+        }
+
+        .form-heading {
+            color: #103d2b;
+        }
+
+        .form-description {
+            color: #64766a;
+        }
+
+        .divider {
+            color: #75877b;
+        }
+
+        .divider::before,
+        .divider::after {
+            background: #dce6dd;
+        }
+
+        .field label {
+            color: #263f30;
+        }
+
+        .field input {
+            border-color: #cbd9ce;
+            background: #f4f8f4;
+            color: #14271d;
+        }
+
+        .field input::placeholder {
+            color: #84958a;
+        }
+
+        .field input:focus {
+            border-color: #176342;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(23,99,66,.13);
+        }
+
+        .password-toggle {
+            color: #657c6d;
+        }
+
+        .password-toggle:hover {
+            color: #176342;
+            background: #edf5ee;
+        }
+
+        .forgot-link {
+            color: #176342;
+        }
+
+        .remember-row label {
+            color: #53675a;
+        }
+
+        .remember-row input {
+            accent-color: #176342;
+        }
+
+        .submit-button {
+            background: linear-gradient(
+                135deg,
+                #176342,
+                #103d2b
+            );
+            box-shadow: 0 9px 22px rgba(16,61,43,.24);
+        }
+
+        .submit-button:hover {
+            background: linear-gradient(
+                135deg,
+                #20794f,
+                #145236
+            );
+            box-shadow: 0 13px 27px rgba(16,61,43,.28);
+        }
+
+        .register-text {
+            color: #64766a;
+        }
+
+        .register-link {
+            color: #145638;
+        }
+
+        .secure-note {
+            color: #75877b;
+        }
+
+        .mobile-logo {
+            color: #103d2b;
+        }
+
+        .status-message {
+            border-color: #a6d9ba;
+            background: #eaf7ee;
+            color: #145638;
+        }
+
+        @media (max-width: 520px) {
+            .form-panel {
+                background:
+                    radial-gradient(
+                        circle at 90% 0%,
+                        #dcebdd 0,
+                        transparent 42%
+                    ),
+                    #f3f7f2;
+            }
+        }
+
+
+        /* ======================================
+           EES LOGIN FINAL VISUAL REFINEMENTS
+        ====================================== */
+
+        /* Stronger, clearer brand identity */
+        .brand-logo {
+            padding: 10px 17px 10px 10px;
+            border: 1px solid rgba(255,255,255,.16);
+            border-radius: 15px;
+            background: rgba(16,61,43,.91);
+            box-shadow: 0 10px 28px rgba(8,35,22,.25);
+        }
+
+        .brand-name {
+            color: #ffffff;
+        }
+
+        .brand-subtitle {
+            color: rgba(255,255,255,.86);
+        }
+
+        /* Richer supermarket wall */
+        .back-wall {
+            background:
+                radial-gradient(
+                    ellipse at 50% 35%,
+                    rgba(220,244,218,.24),
+                    transparent 72%
+                ),
+                linear-gradient(
+                    90deg,
+                    #78a982 0%,
+                    #91bd97 50%,
+                    #78a982 100%
+                );
+        }
+
+        /* Warmer, more premium login area */
+        .form-panel {
+            background:
+                radial-gradient(
+                    circle at 95% 5%,
+                    #e3ecdf 0,
+                    transparent 38%
+                ),
+                linear-gradient(
+                    145deg,
+                    #faf9f3,
+                    #f0f3ec
+                );
+        }
+
+        .form-card {
+            border: 1px solid #cfddcf;
+            box-shadow:
+                0 26px 65px rgba(16,61,43,.14),
+                0 5px 16px rgba(16,61,43,.06);
+        }
+
+        @media (max-width: 520px) {
+            .form-panel {
+                background:
+                    radial-gradient(
+                        circle at 90% 0%,
+                        #e3ecdf 0,
+                        transparent 42%
+                    ),
+                    #f5f5ee;
+            }
+        }
+
     </style>
 </head>
 
@@ -1169,14 +1575,33 @@
                         @endif
                     </div>
 
-                    <input
-                        id="password"
-                        type="password"
-                        name="password"
-                        placeholder="Enter your password"
-                        required
-                        autocomplete="current-password"
-                    >
+                    <div class="password-input-wrap">
+                        <input
+                            id="password"
+                            type="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            required
+                            autocomplete="current-password"
+                        >
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="password-toggle"
+                            aria-label="Show password"
+                            aria-pressed="false"
+                            title="Show password"
+                        >
+                            <svg id="password-eye-icon" viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round"
+                                 stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
 
                     @error('password')
                         <div class="field-error">{{ $message }}</div>
@@ -1215,5 +1640,39 @@
     </main>
 
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const password = document.getElementById('password');
+    const toggle = document.getElementById('password-toggle');
+    const icon = document.getElementById('password-eye-icon');
+
+    if (!password || !toggle || !icon) return;
+
+    const eyeIcon = `
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/>
+        <circle cx="12" cy="12" r="3"/>
+    `;
+
+    const eyeOffIcon = `
+        <path d="M3 3l18 18"/>
+        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+        <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"/>
+        <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.1 0 2.1-.2 3-.5"/>
+    `;
+
+    toggle.addEventListener('click', function () {
+        const showing = password.type === 'password';
+
+        password.type = showing ? 'text' : 'password';
+        icon.innerHTML = showing ? eyeOffIcon : eyeIcon;
+
+        toggle.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+        toggle.setAttribute('title', showing ? 'Hide password' : 'Show password');
+        toggle.setAttribute('aria-pressed', showing ? 'true' : 'false');
+    });
+});
+</script>
+
 </body>
 </html>

@@ -1086,7 +1086,7 @@
                 logoutModal.classList.add('is-visible');
                 logoutModal.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
-                cancelLogout?.focus();
+                confirmLogout?.focus();
             }
 
             function hideLogoutModal() {
@@ -1109,8 +1109,21 @@
             });
 
             document.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && logoutModal?.classList.contains('is-visible')) {
+                if (!logoutModal?.classList.contains('is-visible')) return;
+
+                if (event.key === 'Escape') {
+                    event.preventDefault();
                     hideLogoutModal();
+                    return;
+                }
+
+                if (event.key === 'Enter' || event.key === 'NumpadEnter') {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    if (confirmLogout && !confirmLogout.disabled) {
+                        confirmLogout.click();
+                    }
                 }
             });
 
