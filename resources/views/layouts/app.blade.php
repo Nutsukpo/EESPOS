@@ -679,34 +679,16 @@
                     </button>
                 </div>
 
-                @php
-                    $isCashierSidebar = false;
-                    $sidebarBusiness = request()->attributes->get('current_business');
-
-                    if ($sidebarBusiness && auth()->check()) {
-                        $sidebarRegistrar = app(\Spatie\Permission\PermissionRegistrar::class);
-                        $sidebarPreviousTeam = $sidebarRegistrar->getPermissionsTeamId();
-
-                        try {
-                            $sidebarRegistrar->setPermissionsTeamId($sidebarBusiness->id);
-                            auth()->user()->unsetRelation('roles');
-                            auth()->user()->unsetRelation('permissions');
-                            $isCashierSidebar = auth()->user()->hasRole('Cashier');
-                        } finally {
-                            $sidebarRegistrar->setPermissionsTeamId($sidebarPreviousTeam);
-                        }
-                    }
-                @endphp
 
                 <div class="sidebar-content">
                     <div class="nav-section">
                         <div class="nav-section-title">Workspace</div>
-@unless($isCashierSidebar)
+@if(auth()->user()?->can('dashboard.view'))
                         <a href="{{ route('dashboard') }}"
                            class="nav-link-main {{ request()->routeIs('dashboard') || request()->routeIs('business.dashboard') ? 'active' : '' }}">
                             <i class="fas fa-gauge-high"></i><span>Dashboard</span>
                         </a>
-                        @endunless
+@endif
                         @if(request()->attributes->get('current_business'))
                             <a href="{{ route('business.profile.show', ['business' => request()->attributes->get('current_business')->slug]) }}"
                                class="nav-link-main {{ request()->routeIs('business.profile.*') ? 'active' : '' }}">
@@ -720,29 +702,34 @@
                         @endif
                     </div>
 
-                    @if(request()->attributes->get('current_business'))                    <div class="nav-section nav-group" data-menu-group="sales">
+                    @if(request()->attributes->get('current_business') &&
+                        (auth()->user()->can('sales.create') ||
+                         auth()->user()->can('sales.view.all') ||
+                         auth()->user()->can('sales.view.own')))
+                    <div class="nav-section nav-group" data-menu-group="sales">
                         <button type="button" class="nav-link-main nav-toggle">
                             <i class="fas fa-cash-register"></i><span>Sales & POS</span>
                             <i class="fas fa-chevron-down nav-chevron"></i>
                         </button>
                         <div class="nav-children">
-                            <a href="{{ route('business.pos.index', ['business' => request()->route('business')->slug]) }}"
+                            @if(auth()->user()->can('sales.create'))
+<a href="{{ route('business.pos.index', ['business' => request()->route('business')->slug]) }}"
                                class="nav-link-child {{ request()->routeIs('business.pos.*') ? 'active' : '' }}">
                                 <i class="fas fa-cart-shopping"></i><span>Point of Sale</span>
                             </a>
+@endif
                             @if(auth()->user()->can('sales.view.all') || auth()->user()->can('sales.view.own'))
                             <a href="{{ route('business.sales.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
                                class="nav-link-child {{ request()->routeIs('business.sales.*') ? 'active' : '' }}">
                                 <i class="fas fa-receipt"></i><span>Sales History</span>
                             </a>
                             @endif
-                            <a href="#" class="nav-link-child"><i class="fas fa-rotate-left"></i><span>Sales Returns</span><span class="nav-soon">SOON</span></a>
                         </div>
                     </div>
                     @endif
 
-                    @unless($isCashierSidebar)
-                    <div class="nav-section nav-group" data-menu-group="inventory">
+                    @if(request()->attributes->get('current_business') && (auth()->user()->can('products.view') || auth()->user()->can('categories.view') || auth()->user()->can('inventory.view')))
+<div class="nav-section nav-group" data-menu-group="inventory">
                         <button type="button" class="nav-link-main nav-toggle">
                             <i class="fas fa-boxes-stacked"></i><span>Inventory</span>
                             <i class="fas fa-chevron-down nav-chevron"></i>
@@ -769,34 +756,74 @@
                                     <span>Stock Management</span>
                                 </a>
                             @endif
-                            <a href="#" class="nav-link-child"><i class="fas fa-triangle-exclamation"></i><span>Low Stock</span><span class="nav-soon">SOON</span></a>
+                            @if(request()->attributes->get('current_business') && auth()->user()?->can('inventory.view'))
+                                <a href="{{ route('business.stock.low', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.stock.low') ? 'active' : '' }}">
+                                    <i class="fas fa-triangle-exclamation"></i>
+                                    <span>Low Stock</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
 
-                    <div class="nav-section nav-group" data-menu-group="contacts">
+                    @if(request()->attributes->get('current_business') && (auth()->user()->can('customers.view') || auth()->user()->can('suppliers.view')))
+@endif
+
+<div class="nav-section nav-group" data-menu-group="contacts">
                         <button type="button" class="nav-link-main nav-toggle">
                             <i class="fas fa-address-book"></i><span>Contacts</span>
                             <i class="fas fa-chevron-down nav-chevron"></i>
                         </button>
                         <div class="nav-children">
-                            <a href="#" class="nav-link-child"><i class="fas fa-users"></i><span>Customers</span><span class="nav-soon">SOON</span></a>
-                            <a href="#" class="nav-link-child"><i class="fas fa-truck"></i><span>Suppliers</span><span class="nav-soon">SOON</span></a>
+                            @if(request()->attributes->get('current_business') && auth()->user()?->can('customers.view'))
+                                <a href="{{ route('business.customers.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.customers.*') ? 'active' : '' }}">
+                                    <i class="fas fa-users"></i><span>Customers</span>
+                                </a>
+                            @endif
+                            @if(request()->attributes->get('current_business') && auth()->user()?->can('suppliers.view'))
+                                <a href="{{ route('business.suppliers.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.suppliers.*') ? 'active' : '' }}">
+                                    <i class="fas fa-truck"></i><span>Suppliers</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
 
-                    <div class="nav-section nav-group" data-menu-group="finance">
+                    @if(request()->attributes->get('current_business') && (auth()->user()->can('expenses.view') || auth()->user()->can('revenue.view') || auth()->user()->can('reports.view.profit')))
+@endif
+
+<div class="nav-section nav-group" data-menu-group="finance">
                         <button type="button" class="nav-link-main nav-toggle">
                             <i class="fas fa-wallet"></i><span>Finance</span>
                             <i class="fas fa-chevron-down nav-chevron"></i>
                         </button>
                         <div class="nav-children">
-                            <a href="#" class="nav-link-child"><i class="fas fa-money-bill-transfer"></i><span>Expenses</span><span class="nav-soon">SOON</span></a>
-                            <a href="#" class="nav-link-child"><i class="fas fa-chart-line"></i><span>Revenue</span><span class="nav-soon">SOON</span></a>
-                            <a href="#" class="nav-link-child"><i class="fas fa-file-invoice-dollar"></i><span>Financial Reports</span><span class="nav-soon">SOON</span></a>
+                            @if(auth()->user()?->can('expenses.view') && request()->attributes->get('current_business'))
+                                <a href="{{ route('business.expenses.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.expenses.*') ? 'active' : '' }}">
+                                    <i class="fas fa-money-bill-transfer"></i><span>Expenses</span>
+                                </a>
+                            @endif
+                            @if(auth()->user()?->can('revenue.view') && request()->attributes->get('current_business'))
+                                <a href="{{ route('business.revenue.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.revenue.*') ? 'active' : '' }}">
+                                    <i class="fas fa-chart-line"></i><span>Revenue</span>
+                                </a>
+                            @endif
+                            @can('reports.view.profit')
+                                <a href="{{ route('business.financial-reports.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.financial-reports.*') ? 'active' : '' }}">
+                                    <i class="fas fa-file-invoice-dollar"></i><span>Financial Reports</span>
+                                </a>
+                            @endcan
                         </div>
                     </div>
 
-                    <div class="nav-section nav-group" data-menu-group="administration">
+                    @if(request()->attributes->get('current_business') && (request()->attributes->get('can_view_business_users', false) || auth()->user()->can('settings.view')))
+@endif
+
+<div class="nav-section nav-group" data-menu-group="administration">
                         <button type="button" class="nav-link-main nav-toggle">
                             <i class="fas fa-users-gear"></i><span>Administration</span>
                             <i class="fas fa-chevron-down nav-chevron"></i>
@@ -809,16 +836,22 @@
                                     <span>Users Management</span>
                                 </a>
                             @endif
-                            <a href="#" class="nav-link-child"><i class="fas fa-user-shield"></i><span>Roles & Permissions</span><span class="nav-soon">SOON</span></a>
-                            <a href="#" class="nav-link-child"><i class="fas fa-sliders"></i><span>Settings</span><span class="nav-soon">SOON</span></a>
+                            @if(request()->attributes->get('current_business') && auth()->user()?->can('settings.view'))
+                                <a href="{{ route('business.roles.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.roles.*') ? 'active' : '' }}">
+                                    <i class="fas fa-user-shield"></i>
+                                    <span>Roles & Permissions</span>
+                                </a>
+                            @endif
                         </div>
                     </div>
 
-                    <div class="nav-section">
-                        <div class="nav-section-title">Support</div>
+
                         <a href="#" class="nav-link-main"><i class="fas fa-circle-question"></i><span>Help & Support</span><span class="nav-soon">SOON</span></a>
-                    </div>
-                    @endunless
+                    @endif
+
+</div>
+
                 </div>
 
                 <div class="sidebar-user">

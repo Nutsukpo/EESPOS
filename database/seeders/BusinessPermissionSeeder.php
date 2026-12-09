@@ -71,8 +71,16 @@ class BusinessPermissionSeeder extends Seeder
             // Expenses
             'expenses.view',
             'expenses.create',
+            'expenses.edit',
             'expenses.approve',
             'expenses.delete',
+
+            // Revenue
+            'revenue.view',
+            'revenue.create',
+            'revenue.edit',
+            'revenue.approve',
+            'revenue.delete',
 
             // Reports
             'reports.view.sales',
@@ -152,7 +160,13 @@ class BusinessPermissionSeeder extends Seeder
 
                 'expenses.view',
                 'expenses.create',
+                'expenses.edit',
                 'expenses.approve',
+
+                'revenue.view',
+                'revenue.create',
+                'revenue.edit',
+                'revenue.approve',
 
                 'reports.view.sales',
                 'reports.view.inventory',

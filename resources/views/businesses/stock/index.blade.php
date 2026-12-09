@@ -229,6 +229,7 @@
                                     <th>Days</th>
                                     <th>Remaining Quantity</th>
                                     <th>Status</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -256,6 +257,16 @@
                                                 <span class="stock-pill stock-danger">Expired</span>
                                             @else
                                                 <span class="stock-pill stock-warning">Near expiry</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @if($batch->productVariation?->product)
+                                                <a href="{{ route('business.products.edit', ['business' => $business->slug, 'product' => $batch->productVariation->product->id]) }}"
+                                                   class="stock-btn">
+                                                    <i class="fas fa-eye"></i> View Product
+                                                </a>
+                                            @else
+                                                <span class="stock-muted">Unavailable</span>
                                             @endif
                                         </td>
                                     </tr>

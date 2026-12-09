@@ -42,6 +42,21 @@ class Business extends Model
         return $this->hasMany(Branch::class);
     }
 
+    public function suppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
+
+    public function otherIncomes(): HasMany
+    {
+        return $this->hasMany(OtherIncome::class);
+    }
+
     public function productCategories(): HasMany
     {
         return $this->hasMany(ProductCategory::class);
@@ -63,4 +78,6 @@ class Business extends Model
             ->withPivot(['status', 'joined_at'])
             ->withTimestamps();
     }
+
+
 }

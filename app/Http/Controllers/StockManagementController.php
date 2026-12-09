@@ -106,6 +106,14 @@ class StockManagementController extends Controller
                 ->where('quantity', '>', 0)
                 ->whereNotNull('expiry_date')
                 ->whereDate('expiry_date', '<=', today()->addDays(90)->toDateString())
+                ->whereHas('productVariation', function ($variations) use ($business) {
+                    $variations->where('business_id', $business->id)
+                        ->where('is_active', true)
+                        ->whereHas('product', function ($products) use ($business) {
+                            $products->where('business_id', $business->id)
+                                ->where('is_active', true);
+                        });
+                })
                 ->with('productVariation.product')
                 ->orderBy('expiry_date')
                 ->orderBy('id')

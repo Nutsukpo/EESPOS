@@ -4,6 +4,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessUserController;
+use App\Http\Controllers\BusinessRolesController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\PosController;
@@ -130,6 +131,90 @@ Route::middleware(['auth'])
                 Route::post('/stock/adjust', [\App\Http\Controllers\StockManagementController::class, 'adjust'])
                     ->name('business.stock.adjust');
 
+                // Customers
+Route::resource('customers', \App\Http\Controllers\CustomerController::class)
+    ->names('business.customers')
+    ->parameters(['customers' => 'customer'])
+    ->except(['destroy']);
+
+Route::delete('/customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])
+    ->name('business.customers.destroy');
+
+
+// Suppliers
+Route::resource('suppliers', \App\Http\Controllers\SupplierController::class)
+    ->names('business.suppliers')
+    ->parameters(['suppliers' => 'supplier'])
+    ->except(['destroy']);
+
+Route::delete('/suppliers/{supplier}', [\App\Http\Controllers\SupplierController::class, 'destroy'])
+    ->name('business.suppliers.destroy');
+
+// Expenses
+                Route::get('/expenses', [\App\Http\Controllers\ExpenseController::class, 'index'])
+                    ->name('business.expenses.index');
+
+                Route::get('/expenses/create', [\App\Http\Controllers\ExpenseController::class, 'create'])
+                    ->name('business.expenses.create');
+
+                Route::post('/expenses', [\App\Http\Controllers\ExpenseController::class, 'store'])
+                    ->name('business.expenses.store');
+
+                Route::get('/expenses/{expense}', [\App\Http\Controllers\ExpenseController::class, 'show'])
+                    ->name('business.expenses.show');
+
+                Route::get('/expenses/{expense}/edit', [\App\Http\Controllers\ExpenseController::class, 'edit'])
+                    ->name('business.expenses.edit');
+
+                Route::put('/expenses/{expense}', [\App\Http\Controllers\ExpenseController::class, 'update'])
+                    ->name('business.expenses.update');
+
+                Route::post('/expenses/{expense}/approve', [\App\Http\Controllers\ExpenseController::class, 'approve'])
+                    ->name('business.expenses.approve');
+
+                Route::post('/expenses/{expense}/reject', [\App\Http\Controllers\ExpenseController::class, 'reject'])
+                    ->name('business.expenses.reject');
+
+                Route::delete('/expenses/{expense}', [\App\Http\Controllers\ExpenseController::class, 'destroy'])
+                    ->name('business.expenses.destroy');
+
+
+                // Revenue
+                Route::get('/revenue', [\App\Http\Controllers\RevenueController::class, 'index'])
+                    ->name('business.revenue.index');
+
+                Route::get('/revenue/create', [\App\Http\Controllers\RevenueController::class, 'create'])
+                    ->name('business.revenue.create');
+
+                Route::post('/revenue', [\App\Http\Controllers\RevenueController::class, 'store'])
+                    ->name('business.revenue.store');
+
+                Route::get('/revenue/{income}', [\App\Http\Controllers\RevenueController::class, 'show'])
+                    ->name('business.revenue.show');
+
+                Route::get('/revenue/{income}/edit', [\App\Http\Controllers\RevenueController::class, 'edit'])
+                    ->name('business.revenue.edit');
+
+                Route::put('/revenue/{income}', [\App\Http\Controllers\RevenueController::class, 'update'])
+                    ->name('business.revenue.update');
+
+                Route::post('/revenue/{income}/approve', [\App\Http\Controllers\RevenueController::class, 'approve'])
+                    ->name('business.revenue.approve');
+
+                Route::post('/revenue/{income}/reject', [\App\Http\Controllers\RevenueController::class, 'reject'])
+                    ->name('business.revenue.reject');
+
+                Route::delete('/revenue/{income}', [\App\Http\Controllers\RevenueController::class, 'destroy'])
+                    ->name('business.revenue.destroy');
+
+                // Financial Reports
+                Route::get('/financial-reports', [\App\Http\Controllers\FinancialReportController::class, 'index'])
+                    ->name('business.financial-reports.index');
+
+                // Low Stock
+                Route::get('/low-stock', [\App\Http\Controllers\LowStockController::class, 'index'])
+                    ->name('business.stock.low');
+
                 // Point of Sale
                 Route::middleware('can:sales.create')->group(function () {
                     Route::get('/pos', [PosController::class, 'index'])
@@ -239,6 +324,19 @@ Route::middleware(['auth'])
                     BusinessUserController::class,
                     'destroy'
                 ])->name('business.users.destroy');
+
+                // Roles & Permissions
+                Route::get('/roles', [BusinessRolesController::class, 'index'])
+                    ->name('business.roles.index');
+
+                Route::post('/roles', [BusinessRolesController::class, 'store'])
+                    ->name('business.roles.store');
+
+                Route::put('/roles/{role}', [BusinessRolesController::class, 'update'])
+                    ->name('business.roles.update');
+
+                Route::delete('/roles/{role}', [BusinessRolesController::class, 'destroy'])
+                    ->name('business.roles.destroy');
 
             });
 
