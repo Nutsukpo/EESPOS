@@ -720,9 +720,17 @@
 @endif
                             @if(auth()->user()->can('sales.view.all') || auth()->user()->can('sales.view.own'))
                             <a href="{{ route('business.sales.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
-                               class="nav-link-child {{ request()->routeIs('business.sales.*') ? 'active' : '' }}">
+                               class="nav-link-child {{ request()->routeIs('business.sales.index', 'business.sales.show') ? 'active' : '' }}">
                                 <i class="fas fa-receipt"></i><span>Sales History</span>
                             </a>
+                            @endif
+
+                            @if(request()->attributes->get('current_business') &&
+                                (int) request()->attributes->get('current_business')->owner_id === (int) auth()->id())
+                                <a href="{{ route('business.sales.daily-cashiers', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.sales.daily-cashiers') ? 'active' : '' }}">
+                                    <i class="fas fa-chart-bar"></i><span>Daily Cashier Sales</span>
+                                </a>
                             @endif
                         </div>
                     </div>

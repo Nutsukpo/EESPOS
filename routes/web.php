@@ -246,6 +246,10 @@ Route::delete('/suppliers/{supplier}', [\App\Http\Controllers\SupplierController
                 Route::get('/sales/{sale}', [SalesHistoryController::class, 'show'])
                     ->name('business.sales.show');
 
+                // Daily Cashier Sales Report (business owner only)
+                Route::get('/daily-cashier-sales', [\App\Http\Controllers\DailyCashierSalesController::class, 'index'])
+                    ->name('business.sales.daily-cashiers');
+
                 // Products
                 Route::get('/products', [ProductController::class, 'index'])
                     ->name('business.products.index');
