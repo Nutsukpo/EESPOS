@@ -16,7 +16,7 @@ class DailyCashierSalesController extends Controller
 
         abort_unless($business, 403);
 
-        // This report is strictly for the actual business owner.
+        // Only the actual business owner can view this report.
         abort_unless(
             (int) $business->owner_id === (int) $user->id,
             403,
@@ -26,6 +26,7 @@ class DailyCashierSalesController extends Controller
         $validated = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d'],
             'branch_id' => ['nullable', 'integer'],
+            'cashier_id' => ['nullable', 'integer'],
         ]);
 
         $reportDate = $validated['date'] ?? now()->toDateString();
@@ -41,7 +42,9 @@ class DailyCashierSalesController extends Controller
 
         if ($branchId !== null) {
             abort_unless(
-                $branches->contains(fn ($branch) => (int) $branch->id === (int) $branchId),
+                $branches->contains(
+                    fn ($branch) => (int) $branch->id === (int) $branchId
+                ),
                 403,
                 'The selected branch does not belong to this business.'
             );
@@ -51,9 +54,39 @@ class DailyCashierSalesController extends Controller
             ->where('sales.business_id', $business->id)
             ->whereDate('sales.sold_at', $reportDate)
             ->where('sales.status', 'completed')
-            ->when($branchId, fn ($query) => $query->where('sales.branch_id', $branchId));
+            ->when(
+                $branchId,
+                fn ($query) => $query->where('sales.branch_id', $branchId)
+            );
 
-        $summary = (clone $baseQuery)
+        // Cashier options are based on completed sales for the
+        // selected date and branch, before applying the cashier filter.
+        $cashiers = (clone $baseQuery)
+            ->join('users', 'users.id', '=', 'sales.cashier_id')
+            ->select('users.id', 'users.name')
+            ->distinct()
+            ->orderBy('users.name')
+            ->get();
+
+        $cashierId = $validated['cashier_id'] ?? null;
+
+        if ($cashierId !== null) {
+            abort_unless(
+                $cashiers->contains(
+                    fn ($cashier) => (int) $cashier->id === (int) $cashierId
+                ),
+                403,
+                'The selected cashier has no matching sales for this report.'
+            );
+        }
+
+        $reportQuery = (clone $baseQuery)
+            ->when(
+                $cashierId,
+                fn ($query) => $query->where('sales.cashier_id', $cashierId)
+            );
+
+        $summary = (clone $reportQuery)
             ->selectRaw('
                 COUNT(*) as sales_count,
                 COALESCE(SUM(total_amount), 0) as sales_total,
@@ -61,7 +94,7 @@ class DailyCashierSalesController extends Controller
             ')
             ->first();
 
-        $cashierTotals = (clone $baseQuery)
+        $cashierTotals = (clone $reportQuery)
             ->join('users', 'users.id', '=', 'sales.cashier_id')
             ->select('sales.cashier_id', 'users.name as cashier_name')
             ->selectRaw('
@@ -73,7 +106,7 @@ class DailyCashierSalesController extends Controller
             ->orderByDesc('sales_total')
             ->get();
 
-        $itemsSold = (clone $baseQuery)
+        $itemsSold = (clone $reportQuery)
             ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
             ->select('sales.cashier_id')
             ->selectRaw('COALESCE(SUM(sale_items.quantity), 0) as quantity_sold')
@@ -84,7 +117,44 @@ class DailyCashierSalesController extends Controller
             $cashier->items_sold = (float) ($itemsSold[$cashier->cashier_id] ?? 0);
         });
 
-        $sales = (clone $baseQuery)
+        // Every sold item is returned as an individual sale line.
+        // The grand total is calculated across ALL matching lines,
+        // not just the current page of the sales list.
+        $soldItems = (clone $reportQuery)
+            ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
+            ->join('users', 'users.id', '=', 'sales.cashier_id')
+            ->select([
+                'sale_items.id',
+                'sale_items.product_name',
+                'sale_items.variation_name',
+                'sale_items.sku',
+                'sale_items.quantity',
+                'sale_items.unit_price',
+                'sale_items.discount_amount',
+                'sale_items.tax_amount',
+                'sale_items.line_total',
+                'sales.sold_at',
+                'sales.receipt_number',
+                'users.name as cashier_name',
+            ])
+            ->orderBy('sales.sold_at')
+            ->orderBy('sale_items.id')
+            ->get();
+
+        // Calculate totals in SQL using the original decimal columns.
+        $itemsSummaryRow = (clone $reportQuery)
+            ->join('sale_items', 'sale_items.sale_id', '=', 'sales.id')
+            ->selectRaw('COALESCE(SUM(sale_items.quantity), 0) as quantity')
+            ->selectRaw('COALESCE(SUM(sale_items.line_total), 0) as total')
+            ->toBase()
+            ->first();
+
+        $itemsSummary = [
+            'quantity' => $itemsSummaryRow->quantity ?? '0.0000',
+            'total' => $itemsSummaryRow->total ?? '0.0000',
+        ];
+
+        $sales = (clone $reportQuery)
             ->with([
                 'cashier:id,name',
                 'branch:id,name',
@@ -99,9 +169,13 @@ class DailyCashierSalesController extends Controller
             'business' => $business,
             'branches' => $branches,
             'branchId' => $branchId,
+            'cashiers' => $cashiers,
+            'cashierId' => $cashierId,
             'reportDate' => $reportDate,
             'summary' => $summary,
             'cashierTotals' => $cashierTotals,
+            'soldItems' => $soldItems,
+            'itemsSummary' => $itemsSummary,
             'sales' => $sales,
         ]);
     }

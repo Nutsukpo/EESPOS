@@ -286,4 +286,133 @@ class DailyCashierSalesTest extends TestCase
         $response->assertDontSee('SECOND-001');
         $response->assertSee('100.00');
     }
+
+    public function test_report_can_be_filtered_by_cashier(): void
+    {
+        $today = now()->toDateString();
+
+        $secondCashier = User::factory()->create();
+
+        $this->business->users()->attach($secondCashier->id, [
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $this->createSale(
+            $this->cashier,
+            $this->branch,
+            'FILTER-001',
+            $today . ' 09:00:00',
+            '100.0000'
+        );
+
+        $this->createSale(
+            $secondCashier,
+            $this->branch,
+            'FILTER-002',
+            $today . ' 10:00:00',
+            '250.0000'
+        );
+
+        $response = $this->actingAs($this->owner)->get(
+            route('business.sales.daily-cashiers', [
+                'business' => $this->business->slug,
+                'date' => $today,
+                'cashier_id' => $this->cashier->id,
+            ])
+        );
+
+        $response->assertOk();
+        $response->assertSee('FILTER-001');
+        $response->assertDontSee('FILTER-002');
+        $response->assertSee('100.00');
+        $response->assertDontSee('250.00');
+    }
+
+    public function test_items_sold_table_shows_individual_prices_and_grand_total(): void
+    {
+        $today = now()->toDateString();
+
+        $sale = $this->createSale(
+            $this->cashier,
+            $this->branch,
+            'ITEMS-001',
+            $today . ' 09:30:00',
+            '110.0000',
+            '0.0000',
+            '3.5000'
+        );
+
+        $firstItem = SaleItem::where('sale_id', $sale->id)->firstOrFail();
+
+        $firstItem->update([
+            'product_name' => 'First Product',
+            'variation_name' => 'Large',
+            'sku' => 'SKU-FIRST',
+            'quantity' => '2.0000',
+            'unit_price' => '40.0000',
+            'line_total' => '80.0000',
+        ]);
+
+        SaleItem::create([
+            'sale_id' => $sale->id,
+            'product_name' => 'Second Product',
+            'sku' => 'SKU-SECOND',
+            'quantity' => '1.5000',
+            'unit_price' => '20.0000',
+            'cost_price' => '0.0000',
+            'discount_amount' => '0.0000',
+            'tax_rate' => '0.0000',
+            'tax_amount' => '0.0000',
+            'line_total' => '30.0000',
+        ]);
+
+        $response = $this->actingAs($this->owner)->get(
+            route('business.sales.daily-cashiers', [
+                'business' => $this->business->slug,
+                'date' => $today,
+            ])
+        );
+
+        $response->assertOk();
+        $response->assertSee('Items Sold');
+        $response->assertSee('First Product');
+        $response->assertSee('Large');
+        $response->assertSee('SKU-FIRST');
+        $response->assertSee('Second Product');
+        $response->assertSee('SKU-SECOND');
+        $response->assertSee('ITEMS-001');
+        $response->assertSee($this->cashier->name);
+        $response->assertSee('40.00');
+        $response->assertSee('20.00');
+        $response->assertSee('3.50');
+        $response->assertSee('110.00');
+    }
+
+    public function test_report_rejects_cashier_without_matching_sales_for_selected_date(): void
+    {
+        $today = now()->toDateString();
+
+        $this->createSale(
+            $this->cashier,
+            $this->branch,
+            'VALID-CASHIER-001',
+            $today . ' 09:00:00',
+            '100.0000'
+        );
+
+        $unmatchedCashier = User::factory()->create();
+
+        $response = $this->actingAs($this->owner)->get(
+            route('business.sales.daily-cashiers', [
+                'business' => $this->business->slug,
+                'date' => $today,
+                'cashier_id' => $unmatchedCashier->id,
+            ])
+        );
+
+        $response->assertForbidden();
+    }
+
+
 }

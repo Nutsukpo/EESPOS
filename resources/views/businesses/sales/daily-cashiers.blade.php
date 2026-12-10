@@ -69,6 +69,17 @@
                     @endforeach
                 </select>
             </div>
+            <div class="daily-field">
+                <label for="cashier_id">Cashier</label>
+                <select id="cashier_id" name="cashier_id">
+                    <option value="">All cashiers</option>
+                    @foreach($cashiers as $cashier)
+                        <option value="{{ $cashier->id }}" @selected((string) $cashierId === (string) $cashier->id)>
+                            {{ $cashier->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
             <button type="submit" class="daily-button"><i class="fas fa-filter"></i> View Report</button>
             <a class="daily-link" href="{{ route('business.sales.daily-cashiers', ['business' => $business->slug]) }}">Today</a>
         </form>
@@ -115,6 +126,63 @@
                         <tr><td colspan="5" class="daily-empty">No completed sales were recorded for this date and branch.</td></tr>
                     @endforelse
                 </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="daily-panel">
+        <h3 class="daily-section-title">
+            Items Sold · {{ \Carbon\Carbon::parse($reportDate)->format('d M Y') }}
+        </h3>
+        <p class="daily-muted">Individual items sold during the selected date and filters.</p>
+
+        <div class="daily-table-wrap">
+            <table class="daily-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Cashier</th>
+                        <th>Receipt</th>
+                        <th>Item</th>
+                        <th>SKU</th>
+                        <th>Quantity</th>
+                        <th>Unit price</th>
+                        <th>Line total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($soldItems as $item)
+                        <tr>
+                            <td>{{ \Carbon\Carbon::parse($item->sold_at)->format('h:i A') }}</td>
+                            <td>{{ $item->cashier_name }}</td>
+                            <td>{{ $item->receipt_number }}</td>
+                            <td>
+                                <strong>{{ $item->product_name }}</strong>
+                                @if($item->variation_name)
+                                    <div class="daily-muted">{{ $item->variation_name }}</div>
+                                @endif
+                            </td>
+                            <td>{{ $item->sku ?? '—' }}</td>
+                            <td>{{ number_format((float) $item->quantity, 2) }}</td>
+                            <td>{{ $currencySymbol }}{{ number_format((float) $item->unit_price, 2) }}</td>
+                            <td class="daily-money">{{ $currencySymbol }}{{ number_format((float) $item->line_total, 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="daily-empty">No sold items found for the selected filters.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+                @if($soldItems->isNotEmpty())
+                    <tfoot>
+                        <tr>
+                            <th colspan="5">GRAND TOTAL</th>
+                            <th>{{ number_format($itemsSummary['quantity'], 2) }}</th>
+                            <th></th>
+                            <th class="daily-money">{{ $currencySymbol }}{{ number_format($itemsSummary['total'], 2) }}</th>
+                        </tr>
+                    </tfoot>
+                @endif
             </table>
         </div>
     </div>
