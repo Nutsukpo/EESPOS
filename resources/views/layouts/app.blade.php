@@ -745,9 +745,16 @@
                         <div class="nav-children">
                             @if(request()->attributes->get('current_business') && auth()->user()?->can('products.view'))
                                 <a href="{{ route('business.products.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
-                                   class="nav-link-child {{ request()->routeIs('business.products.*') ? 'active' : '' }}">
+                                   class="nav-link-child {{ request()->routeIs('business.products.index', 'business.products.show', 'business.products.create', 'business.products.edit') ? 'active' : '' }}">
                                     <i class="fas fa-box"></i>
                                     <span>Products</span>
+                                </a>
+                            @endif
+                            @if(request()->attributes->get('current_business') && auth()->user()?->can('products.view'))
+                                <a href="{{ route('business.products.gallery', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                                   class="nav-link-child {{ request()->routeIs('business.products.gallery') ? 'active' : '' }}">
+                                    <i class="fas fa-images"></i>
+                                    <span>Product Gallery</span>
                                 </a>
                             @endif
                             @if(request()->attributes->get('current_business') && auth()->user()?->can('categories.view'))

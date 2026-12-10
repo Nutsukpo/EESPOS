@@ -250,6 +250,10 @@ Route::delete('/suppliers/{supplier}', [\App\Http\Controllers\SupplierController
                 Route::get('/daily-cashier-sales', [\App\Http\Controllers\DailyCashierSalesController::class, 'index'])
                     ->name('business.sales.daily-cashiers');
 
+                // Product Gallery
+                Route::get('/product-gallery', [ProductController::class, 'gallery'])
+                    ->name('business.products.gallery');
+
                 // Products
                 Route::get('/products', [ProductController::class, 'index'])
                     ->name('business.products.index');

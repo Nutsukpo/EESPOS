@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\Branch;
 use App\Models\BranchInventory;
 use App\Models\Product;
+use App\Models\ProductVariation;
 use App\Models\ProductCategory;
 use App\Models\StockMovement;
 use App\Models\StockBatch;
@@ -181,6 +182,89 @@ class ProductController extends Controller
             'statistics',
             'branches',
             'selectedBranch'
+        ));
+    }
+
+    public function gallery(Request $request, Business $business)
+    {
+        abort_unless($request->user()->can('products.view'), 403);
+
+        $branches = $this->accessibleBranches($request, $business)->get();
+
+        $selectedBranch = $branches->firstWhere(
+            'id',
+            (int) $request->query('branch_id')
+        ) ?? $branches->firstWhere('is_main', true) ?? $branches->first();
+
+        $query = ProductVariation::query()
+            ->where('business_id', $business->id)
+            ->where('is_active', true)
+            ->whereHas('product', function ($product) use ($business) {
+                $product->where('business_id', $business->id)
+                    ->where('is_active', true);
+            })
+            ->with(['product.category']);
+
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%")
+                    ->orWhereHas('product', function ($product) use ($search) {
+                        $product->where('name', 'like', "%{$search}%")
+                            ->orWhere('brand', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($request->filled('category')) {
+            $query->whereHas('product', function ($product) use ($request) {
+                $product->where('category_id', $request->category);
+            });
+        }
+
+        $stockFilter = $request->query('stock');
+
+        if ($selectedBranch && $stockFilter === 'in_stock') {
+            $query->whereHas('inventories', function ($inventory) use ($business, $selectedBranch) {
+                $inventory->where('business_id', $business->id)
+                    ->where('branch_id', $selectedBranch->id)
+                    ->where('quantity', '>', 0);
+            });
+        } elseif ($selectedBranch && $stockFilter === 'out_of_stock') {
+            $query->whereDoesntHave('inventories', function ($inventory) use ($business, $selectedBranch) {
+                $inventory->where('business_id', $business->id)
+                    ->where('branch_id', $selectedBranch->id)
+                    ->where('quantity', '>', 0);
+            });
+        }
+
+        $variations = $query->latest()->paginate(24)->withQueryString();
+
+        $inventories = collect();
+
+        if ($selectedBranch && $variations->isNotEmpty()) {
+            $inventories = BranchInventory::query()
+                ->where('business_id', $business->id)
+                ->where('branch_id', $selectedBranch->id)
+                ->whereIn('product_variation_id', $variations->pluck('id'))
+                ->get()
+                ->keyBy('product_variation_id');
+        }
+
+        $categories = ProductCategory::where('business_id', $business->id)
+            ->orderBy('name')
+            ->get();
+
+        return view('businesses.products.gallery', compact(
+            'business',
+            'variations',
+            'branches',
+            'selectedBranch',
+            'inventories',
+            'categories',
+            'stockFilter'
         ));
     }
 
