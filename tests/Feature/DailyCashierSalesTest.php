@@ -389,6 +389,43 @@ class DailyCashierSalesTest extends TestCase
         $response->assertSee('110.00');
     }
 
+    public function test_cashier_with_historical_sales_appears_when_selected_date_has_no_sales(): void
+    {
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+
+        $this->createSale(
+            $this->cashier,
+            $this->branch,
+            'HISTORICAL-001',
+            $yesterday . ' 09:00:00',
+            '150.0000'
+        );
+
+        $response = $this->actingAs($this->owner)->get(
+            route('business.sales.daily-cashiers', [
+                'business' => $this->business->slug,
+                'date' => $today,
+            ])
+        );
+
+        $response->assertOk();
+        $response->assertSeeText($this->cashier->name);
+        $response->assertDontSee('HISTORICAL-001');
+
+        $filteredResponse = $this->actingAs($this->owner)->get(
+            route('business.sales.daily-cashiers', [
+                'business' => $this->business->slug,
+                'date' => $today,
+                'cashier_id' => $this->cashier->id,
+            ])
+        );
+
+        $filteredResponse->assertOk();
+        $filteredResponse->assertSeeText($this->cashier->name);
+        $filteredResponse->assertSee('No completed sales were recorded');
+    }
+
     public function test_report_rejects_cashier_without_matching_sales_for_selected_date(): void
     {
         $today = now()->toDateString();

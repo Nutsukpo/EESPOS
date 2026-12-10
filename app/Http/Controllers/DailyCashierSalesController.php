@@ -59,9 +59,12 @@ class DailyCashierSalesController extends Controller
                 fn ($query) => $query->where('sales.branch_id', $branchId)
             );
 
-        // Cashier options are based on completed sales for the
-        // selected date and branch, before applying the cashier filter.
-        $cashiers = (clone $baseQuery)
+        // Cashier options are based on all completed sales in this
+        // business, regardless of the selected report date or branch.
+        $cashiers = Sale::query()
+            ->where('sales.business_id', $business->id)
+            ->where('sales.status', 'completed')
+            ->whereNotNull('sales.cashier_id')
             ->join('users', 'users.id', '=', 'sales.cashier_id')
             ->select('users.id', 'users.name')
             ->distinct()
