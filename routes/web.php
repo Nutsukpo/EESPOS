@@ -255,6 +255,9 @@ Route::delete('/suppliers/{supplier}', [\App\Http\Controllers\SupplierController
                     ->name('business.products.gallery');
 
                 // Products
+                Route::get('/products/export', [ProductController::class, 'export'])
+                    ->name('business.products.export');
+
                 Route::get('/products', [ProductController::class, 'index'])
                     ->name('business.products.index');
 

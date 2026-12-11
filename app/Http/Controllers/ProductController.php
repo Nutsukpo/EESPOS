@@ -185,6 +185,164 @@ class ProductController extends Controller
         ));
     }
 
+    public function export(Request $request, Business $business)
+    {
+        abort_unless($request->user()->can('products.view'), 403);
+
+        $branches = $this->accessibleBranches($request, $business)->get();
+
+        $selectedBranch = $branches->firstWhere(
+            'id',
+            (int) $request->query('branch_id')
+        ) ?? $branches->firstWhere('is_main', true) ?? $branches->first();
+
+        $query = Product::query()
+            ->where('business_id', $business->id)
+            ->with(['category', 'variations']);
+
+        if ($request->filled('search')) {
+            $search = trim($request->query('search'));
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('brand', 'like', "%{$search}%")
+                    ->orWhereHas('variations', function ($variation) use ($search) {
+                        $variation->where('sku', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->query('category'));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('is_active', $request->query('status') === 'active');
+        }
+
+        if (in_array($request->query('type'), ['simple', 'variable'], true)) {
+            $query->where('product_type', $request->query('type'));
+        }
+
+        $products = $query->latest()->get();
+
+        $variationIds = $products->flatMap(
+            fn ($product) => $product->variations->pluck('id')
+        )->unique()->values();
+
+        $inventories = collect();
+        $openingStocks = collect();
+        $expiryBatches = collect();
+
+        if ($selectedBranch && $variationIds->isNotEmpty()) {
+            $inventories = BranchInventory::query()
+                ->where('business_id', $business->id)
+                ->where('branch_id', $selectedBranch->id)
+                ->whereIn('product_variation_id', $variationIds)
+                ->get()
+                ->keyBy('product_variation_id');
+
+            $openingStocks = StockMovement::query()
+                ->where('business_id', $business->id)
+                ->where('branch_id', $selectedBranch->id)
+                ->whereIn('product_variation_id', $variationIds)
+                ->where('movement_type', 'opening_stock')
+                ->where('direction', 'in')
+                ->selectRaw('product_variation_id, SUM(quantity) as total')
+                ->groupBy('product_variation_id')
+                ->pluck('total', 'product_variation_id');
+
+            $expiryBatches = StockBatch::query()
+                ->where('business_id', $business->id)
+                ->where('branch_id', $selectedBranch->id)
+                ->whereIn('product_variation_id', $variationIds)
+                ->where('quantity', '>', 0)
+                ->whereNotNull('expiry_date')
+                ->orderBy('expiry_date')
+                ->get()
+                ->groupBy('product_variation_id');
+        }
+
+        $filename = 'products-' . now()->format('Y-m-d-His') . '.csv';
+
+        return response()->streamDownload(function () use (
+            $products,
+            $inventories,
+            $openingStocks,
+            $expiryBatches,
+            $selectedBranch
+        ) {
+            $output = fopen('php://output', 'w');
+
+            // UTF-8 BOM supports correct display of names in Microsoft Excel.
+            fwrite($output, "\xEF\xBB\xBF");
+
+            fputcsv($output, [
+                'Product',
+                'Brand',
+                'Category',
+                'Product Type',
+                'Variation',
+                'SKU',
+                'Cost Price',
+                'Selling Price',
+                'Opening Stock',
+                'Current Stock',
+                'Minimum Stock',
+                'Nearest Expiry Date',
+                'Product Status',
+                'Branch',
+            ]);
+
+            $safeText = static function ($value): string {
+                $value = (string) ($value ?? '');
+
+                return preg_match('/^[\s]*[=+\-@]/u', $value)
+                    ? "'" . $value
+                    : $value;
+            };
+
+            foreach ($products as $product) {
+                $variations = $product->variations;
+
+                if ($variations->isEmpty()) {
+                    $variations = collect([null]);
+                }
+
+                foreach ($variations as $variation) {
+                    $inventory = $variation
+                        ? $inventories->get($variation->id)
+                        : null;
+
+                    $nearestExpiry = $variation
+                        ? $expiryBatches->get($variation->id, collect())->first()
+                        : null;
+
+                    fputcsv($output, [
+                        $safeText($product->name),
+                        $safeText($product->brand),
+                        $safeText($product->category?->name),
+                        $safeText(ucfirst($product->product_type)),
+                        $safeText($variation?->name),
+                        $safeText($variation?->sku),
+                        $variation?->cost_price ?? '',
+                        $variation?->selling_price ?? '',
+                        $variation ? (float) ($openingStocks[$variation->id] ?? 0) : '',
+                        $variation ? (float) ($inventory?->quantity ?? 0) : '',
+                        $variation ? (float) ($inventory?->minimum_stock ?? 0) : '',
+                        $nearestExpiry?->expiry_date?->format('Y-m-d') ?? '',
+                        $product->is_active ? 'Active' : 'Inactive',
+                        $safeText($selectedBranch?->name),
+                    ]);
+                }
+            }
+
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
     public function gallery(Request $request, Business $business)
     {
         abort_unless($request->user()->can('products.view'), 403);

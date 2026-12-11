@@ -78,6 +78,13 @@
             <p>Manage products, variations, prices and product information.</p>
         </div>
 
+        @can('products.view')
+        <a href="{{ route('business.products.export', array_merge(['business' => $business->slug], request()->query())) }}"
+           class="product-btn" style="background:#28634a;">
+            <i class="fas fa-file-excel"></i> Export to Excel
+        </a>
+        @endcan
+
         @can('products.create')
         <a href="{{ route('business.products.create', ['business' => $business->slug]) }}" class="product-btn">
             <i class="fas fa-plus"></i> Add Product
