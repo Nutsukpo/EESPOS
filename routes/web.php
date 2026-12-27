@@ -1,6 +1,17 @@
 
 <?php
 
+use App\Http\Controllers\Platform\PlatformDashboardController;
+use App\Http\Controllers\Platform\PlatformAuthController;
+use App\Http\Controllers\Platform\PlatformStaffController;
+use App\Http\Controllers\Platform\BusinessManagementController;
+use App\Http\Controllers\Platform\SubscriptionPlanController;
+use App\Http\Controllers\Platform\SubscriptionManagementController;
+use App\Http\Controllers\Platform\SubscriptionPaymentController;
+use App\Http\Controllers\Platform\SubscriptionChangeRequestController;
+
+use App\Http\Controllers\BusinessSubscriptionController;
+use App\Http\Controllers\BusinessApprovalController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessUserController;
@@ -78,6 +89,103 @@ Route::get('/dashboard', function () {
 
 
 // ============================================
+// EES Tech GH - Independent Admin Authentication
+// ============================================
+
+Route::prefix('admin')->name('platform.')->group(function () {
+    Route::get('/login', [PlatformAuthController::class, 'create'])
+        ->name('login');
+
+    Route::post('/login', [PlatformAuthController::class, 'store'])
+        ->name('login.store');
+
+    Route::post('/logout', [PlatformAuthController::class, 'destroy'])
+        ->name('logout');
+});
+
+// ============================================
+// EES POS - Platform Administration
+// ============================================
+
+Route::middleware(['platform.admin'])
+    ->prefix('platform')
+    ->name('platform.')
+    ->group(function () {
+        Route::get('/', [PlatformDashboardController::class, 'index'])
+            ->name('dashboard');
+
+        Route::get('/businesses', [BusinessManagementController::class, 'index'])
+            ->name('businesses.index');
+
+        Route::get('/product-gallery', [\App\Http\Controllers\Platform\ProductGalleryController::class, 'index'])
+            ->name('product-gallery.index');
+
+        Route::get('/product-gallery/{business}', [\App\Http\Controllers\Platform\ProductGalleryController::class, 'show'])
+            ->name('product-gallery.show');
+
+        Route::get('/businesses/{business}', [BusinessManagementController::class, 'show'])
+            ->name('businesses.show');
+
+        Route::patch('/businesses/{business}/status', [BusinessManagementController::class, 'updateStatus'])
+            ->name('businesses.status');
+
+        Route::post('/businesses/{business}/approve', [BusinessManagementController::class, 'approve'])
+            ->name('businesses.approve');
+
+        Route::post('/businesses/{business}/reject', [BusinessManagementController::class, 'reject'])
+            ->name('businesses.reject');
+
+        Route::get('/subscription-plans', [SubscriptionPlanController::class, 'index'])
+            ->name('subscription-plans.index');
+        Route::get('/subscription-plans/create', [SubscriptionPlanController::class, 'create'])
+            ->name('subscription-plans.create');
+        Route::post('/subscription-plans', [SubscriptionPlanController::class, 'store'])
+            ->name('subscription-plans.store');
+        Route::get('/subscription-plans/{subscriptionPlan}/edit', [SubscriptionPlanController::class, 'edit'])
+            ->name('subscription-plans.edit');
+        Route::put('/subscription-plans/{subscriptionPlan}', [SubscriptionPlanController::class, 'update'])
+            ->name('subscription-plans.update');
+        Route::patch('/subscription-plans/{subscriptionPlan}/status', [SubscriptionPlanController::class, 'updateStatus'])
+            ->name('subscription-plans.status');
+
+        Route::get('/subscriptions', [SubscriptionManagementController::class, 'index'])
+            ->name('subscriptions.index');
+        Route::get('/subscriptions/{businessSubscription}', [SubscriptionManagementController::class, 'show'])
+            ->name('subscriptions.show');
+
+        Route::get('/subscription-change-requests', [SubscriptionChangeRequestController::class, 'index'])
+            ->name('subscription-change-requests.index');
+        Route::get('/subscription-change-requests/{subscriptionChangeRequest}', [SubscriptionChangeRequestController::class, 'show'])
+            ->name('subscription-change-requests.show');
+        Route::post('/subscription-change-requests/{subscriptionChangeRequest}/review', [SubscriptionChangeRequestController::class, 'review'])
+            ->name('subscription-change-requests.review');
+
+        Route::get('/payments', [SubscriptionPaymentController::class, 'index'])
+            ->name('payments.index');
+        Route::get('/payments/{subscriptionPayment}', [SubscriptionPaymentController::class, 'show'])
+            ->name('payments.show');
+        Route::get('/payments/{subscriptionPayment}/evidence', [SubscriptionPaymentController::class, 'evidence'])
+            ->name('payments.evidence');
+        Route::post('/payments/{subscriptionPayment}/review', [SubscriptionPaymentController::class, 'review'])
+            ->name('payments.review');
+
+        Route::get('/billing-reports', [\App\Http\Controllers\Platform\BillingReportController::class, 'index'])
+            ->name('billing-reports.index');
+
+        Route::get('/audit-logs', [\App\Http\Controllers\Platform\PlatformAuditLogController::class, 'index'])
+            ->name('audit-logs.index');
+
+        // EES Tech GH internal administrator management.
+        Route::get('/users', [PlatformStaffController::class, 'index'])->name('users.index');
+        Route::get('/users/create', [PlatformStaffController::class, 'create'])->name('users.create');
+        Route::post('/users', [PlatformStaffController::class, 'store'])->name('users.store');
+        Route::get('/users/{platformStaff}/edit', [PlatformStaffController::class, 'edit'])->name('users.edit');
+        Route::put('/users/{platformStaff}', [PlatformStaffController::class, 'update'])->name('users.update');
+        Route::patch('/users/{platformStaff}/status', [PlatformStaffController::class, 'updateStatus'])->name('users.status');
+        Route::put('/users/{platformStaff}/password', [PlatformStaffController::class, 'updatePassword'])->name('users.password');
+    });
+
+// ============================================
 // EES POS - Authenticated Application Routes
 // ============================================
 
@@ -104,9 +212,40 @@ Route::middleware(['auth'])
         // Business Dashboard
         // ========================================
 
-        Route::middleware(['business.access'])
+        Route::middleware(['business.access', 'business.approval', 'subscription.access'])
             ->prefix('{business:slug}')
             ->group(function () {
+
+                // Business application approval status and resubmission.
+                Route::get('/approval', [BusinessApprovalController::class, 'show'])
+                    ->name('business.approval.show');
+
+                Route::post('/approval/resubmit', [BusinessApprovalController::class, 'resubmit'])
+                    ->name('business.approval.resubmit');
+
+                // Business Subscription & Billing (business owner only)
+                Route::get('/subscription', [BusinessSubscriptionController::class, 'index'])
+                    ->name('business.subscription.index');
+
+                Route::post('/subscription/plans/{subscriptionPlan}', [BusinessSubscriptionController::class, 'selectPlan'])
+                    ->name('business.subscription.select-plan');
+
+
+                Route::post('/subscription/plan-change/{subscriptionPlan}', [BusinessSubscriptionController::class, 'requestPlanChange'])
+                    ->name('business.subscription.change.request');
+
+
+                Route::get('/subscription/change-request/{changeRequest}/payment', [BusinessSubscriptionController::class, 'createChangeRequestPayment'])
+                    ->name('business.subscription.change-payment.create');
+
+                Route::post('/subscription/change-request/{changeRequest}/payment', [BusinessSubscriptionController::class, 'storeChangeRequestPayment'])
+                    ->name('business.subscription.change-payment.store');
+
+                Route::get('/subscription/{businessSubscription}/payment', [BusinessSubscriptionController::class, 'createPayment'])
+                    ->name('business.subscription.payment.create');
+
+                Route::post('/subscription/{businessSubscription}/payment', [BusinessSubscriptionController::class, 'storePayment'])
+                    ->name('business.subscription.payment.store');
 
                 // Business Profile
                 Route::get('/profile', [\App\Http\Controllers\BusinessProfileController::class, 'show'])

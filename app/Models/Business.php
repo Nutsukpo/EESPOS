@@ -23,12 +23,22 @@ class Business extends Model
         'currency',
         'tax_number',
         'is_active',
+        'subscription_required',
+        'approval_status',
+        'approval_rejection_reason',
+        'approved_at',
+        'rejected_at',
+        'resubmitted_at',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'subscription_required' => 'boolean',
+            'approved_at' => 'datetime',
+            'rejected_at' => 'datetime',
+            'resubmitted_at' => 'datetime',
         ];
     }
 
@@ -77,6 +87,28 @@ class Business extends Model
         return $this->belongsToMany(User::class)
             ->withPivot(['status', 'joined_at'])
             ->withTimestamps();
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(BusinessSubscription::class);
+    }
+
+
+    public function subscriptionPayments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
+
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
+    public function subscriptionChangeRequests(): HasMany
+    {
+        return $this->hasMany(SubscriptionChangeRequest::class);
     }
 
 

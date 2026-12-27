@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Business;
+use App\Models\BusinessSubscription;
 use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,12 @@ class BusinessUserController extends Controller
             $business,
             $canAssignRoles
         ) {
+            // Serialize staff additions for this business.
+            $lockedBusiness = Business::query()
+                ->whereKey($business->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $existingUser = User::where('email', $email)->first();
 
             if (
@@ -116,11 +123,36 @@ class BusinessUserController extends Controller
 
             if (
                 $existingUser &&
-                $business->users()->whereKey($existingUser->id)->exists()
+                $lockedBusiness->users()->whereKey($existingUser->id)->exists()
             ) {
                 throw ValidationException::withMessages([
                     'email' => 'This account already belongs to this business.',
                 ]);
+            }
+
+            // Existing businesses exempt from subscription enforcement
+            // retain their existing unlimited staff behaviour.
+            if ($lockedBusiness->subscription_required) {
+                $subscription = $lockedBusiness->subscriptions()
+                    ->latest('id')
+                    ->first();
+
+                $limits = $subscription?->limits_snapshot ?? [];
+                $staffLimit = $limits['staff'] ?? null;
+
+                // Missing or null snapshot limits mean unlimited.
+                if ($staffLimit !== null) {
+                    $activeStaffCount = $lockedBusiness->users()
+                        ->wherePivot('status', 'active')
+                        ->where('users.id', '!=', $lockedBusiness->owner_id)
+                        ->count();
+
+                    if ($activeStaffCount >= (int) $staffLimit) {
+                        throw ValidationException::withMessages([
+                            'staff' => "Your current subscription allows a maximum of {$staffLimit} active staff members. Upgrade your plan to add more staff.",
+                        ]);
+                    }
+                }
             }
 
             $isNewUser = !$existingUser;
@@ -142,7 +174,7 @@ class BusinessUserController extends Controller
                 $user = $existingUser;
             }
 
-            $business->users()->attach($user->id, [
+            $lockedBusiness->users()->attach($user->id, [
                 'status' => 'active',
                 'joined_at' => now(),
             ]);

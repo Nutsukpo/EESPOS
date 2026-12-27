@@ -1,4 +1,10 @@
 <!DOCTYPE html>
+@php
+    $isPlatformArea = request()->is('platform*');
+    $layoutUser = $isPlatformArea
+        ? Auth::guard('platform')->user()
+        : Auth::guard('web')->user();
+@endphp
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="light">
 <head>
     <meta charset="UTF-8">
@@ -659,7 +665,7 @@
         </div>
     </div>
 
-    @auth
+    @if(Auth::guard('web')->check() || Auth::guard('platform')->check())
         {{-- CUSTOM SIDEBAR --}}
         <aside class="sidebar-shell" id="sidebarShell" aria-hidden="true">
             <div class="sidebar-backdrop" aria-hidden="true"></div>
@@ -681,6 +687,83 @@
 
 
                 <div class="sidebar-content">
+                    @if($isPlatformArea && $layoutUser && $layoutUser->is_active)
+                        <div class="nav-section">
+                            <div class="nav-section-title">Platform Workspace</div>
+
+                            <a href="{{ route('platform.dashboard') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.dashboard') ? 'active' : '' }}">
+                                <i class="fas fa-gauge-high"></i>
+                                <span>Overview</span>
+                            </a>
+                        </div>
+
+                        <div class="nav-section">
+                            <div class="nav-section-title">Management</div>
+
+                            <a href="{{ route('platform.businesses.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.businesses.*') ? 'active' : '' }}">
+                                <i class="fas fa-building"></i>
+                                <span>Businesses</span>
+                            </a>
+
+                            <a href="{{ route('platform.users.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.users.*') ? 'active' : '' }}">
+                                <i class="fas fa-users"></i>
+                                <span>Internal Administrators</span>
+                            </a>
+                        </div>
+
+                        <div class="nav-section">
+                            <div class="nav-section-title">Subscriptions & Billing</div>
+
+                            <a href="{{ route('platform.product-gallery.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.product-gallery.*') ? 'active' : '' }}">
+                                <i class="fas fa-images"></i>
+                                <span>Business Product Gallery</span>
+                            </a>
+
+                            <a href="{{ route('platform.subscription-plans.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.subscription-plans.*') ? 'active' : '' }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Subscription Plans</span>
+                            </a>
+
+                            <a href="{{ route('platform.subscriptions.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.subscriptions.*') ? 'active' : '' }}">
+                                <i class="fas fa-credit-card"></i>
+                                <span>Subscriptions</span>
+                            </a>
+
+                            <a href="{{ route('platform.subscription-change-requests.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.subscription-change-requests.*') ? 'active' : '' }}">
+                                <i class="fas fa-arrows-rotate"></i>
+                                <span>Plan Change Requests</span>
+                            </a>
+
+                            <a href="{{ route('platform.payments.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.payments.*') ? 'active' : '' }}">
+                                <i class="fas fa-money-bill-transfer"></i>
+                                <span>Payments</span>
+                            </a>
+
+                            <a href="{{ route('platform.billing-reports.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.billing-reports.*') ? 'active' : '' }}">
+                                <i class="fas fa-chart-line"></i>
+                                <span>Billing Reports</span>
+                            </a>
+                        </div>
+
+                        <div class="nav-section">
+                            <div class="nav-section-title">Security</div>
+
+                            <a href="{{ route('platform.audit-logs.index') }}"
+                               class="nav-link-main {{ request()->routeIs('platform.audit-logs.*') ? 'active' : '' }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </div>
+                    @else
                     <div class="nav-section">
                         <div class="nav-section-title">Workspace</div>
 @if(auth()->user()?->can('dashboard.view'))
@@ -698,6 +781,14 @@
                             <a href="{{ route('business.create') }}"
                                class="nav-link-main {{ request()->routeIs('business.create') ? 'active' : '' }}">
                                 <i class="fas fa-building"></i><span>Business Profile</span>
+                            </a>
+                        @endif
+
+                        @if(request()->attributes->get('current_business') &&
+                            (int) request()->attributes->get('current_business')->owner_id === (int) auth()->id())
+                            <a href="{{ route('business.subscription.index', ['business' => request()->attributes->get('current_business')->slug]) }}"
+                               class="nav-link-main {{ request()->routeIs('business.subscription.*') ? 'active' : '' }}">
+                                <i class="fas fa-credit-card"></i><span>Subscription & Billing</span>
                             </a>
                         @endif
                     </div>
@@ -867,14 +958,17 @@
 
 </div>
 
+                    @endif
                 </div>
 
                 <div class="sidebar-user">
                     <div class="sidebar-user-inner">
                         <div class="sidebar-user-avatar" id="sidebarUserInitials">EE</div>
                         <div>
-                            <p class="sidebar-user-name" id="sidebarUserName">{{ auth()->user()->name }}</p>
-                            <p class="sidebar-user-role">EES POS User</p>
+                            <p class="sidebar-user-name" id="sidebarUserName">{{ $layoutUser->name }}</p>
+                            <p class="sidebar-user-role">
+                                {{ request()->is('platform*') ? 'Platform Administrator' : 'EES POS User' }}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -890,7 +984,7 @@
                         <i class="fas fa-bars"></i>
                     </button>
 
-                    <a href="{{ route('dashboard') }}" class="navbar-title">
+                    <a href="{{ $isPlatformArea ? route('platform.dashboard') : route('dashboard') }}" class="navbar-title">
                         @yield('page-heading', 'Business Dashboard')
                     </a>
 
@@ -938,25 +1032,27 @@
                         <button type="button" class="nav-link p-0 border-0 bg-transparent"
                                 data-bs-toggle="dropdown" aria-expanded="false" aria-label="User menu">
                             <div class="user-avatar" id="userAvatarInitials">
-                                {{ auth()->user()->initials() }}
+                                {{ strtoupper(substr($layoutUser->name, 0, 2)) }}
                             </div>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                             <li class="dropdown-header text-muted small px-4 py-2">
                                 <i class="fas fa-user-circle me-1"></i>
-                                <span id="userNameHeader">{{ auth()->user()->name }}</span>
+                                <span id="userNameHeader">{{ $layoutUser->name }}</span>
                             </li>
                             <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <a href="{{ route('profile.edit') }}" class="dropdown-item">
-                                    <i class="fas fa-user me-2"></i>My Profile
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ route('security.edit') }}" class="dropdown-item">
-                                    <i class="fas fa-lock me-2"></i>Reset Password
-                                </a>
-                            </li>
+                            @unless($isPlatformArea)
+                                <li>
+                                    <a href="{{ route('profile.edit') }}" class="dropdown-item">
+                                        <i class="fas fa-user me-2"></i>My Profile
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ route('security.edit') }}" class="dropdown-item">
+                                        <i class="fas fa-lock me-2"></i>Reset Password
+                                    </a>
+                                </li>
+                            @endunless
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <button type="button" class="dropdown-item text-danger" id="logoutBtn">
@@ -1015,7 +1111,7 @@
                 <div class="logout-icon"><i class="fas fa-right-from-bracket"></i></div>
                 <h2 id="logoutModalTitle">Are you sure?</h2>
                 <p id="logoutModalMessage">
-                    Do you really want to log out of EES POS?
+                    Do you really want to log out of EES Tech GH Admin?
                     You will need to sign in again to access your business dashboard.
                 </p>
                 <div class="logout-actions">
@@ -1031,7 +1127,7 @@
             @yield('content')
             {{ $slot ?? '' }}
         </main>
-    @endauth
+    @endif
 
     {{-- Libraries --}}
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -1056,7 +1152,7 @@
             window.addEventListener('load', () => window.setTimeout(hidePreloader, 250), { once: true });
             window.setTimeout(hidePreloader, 2500);
 
-            @auth
+            @if(Auth::guard('web')->check() || Auth::guard('platform')->check())
             /* SIDEBAR: only explicit close controls close the drawer.
                Dropdown clicks do not close the drawer. Backdrop is visual only. */
             const sidebarShell = document.getElementById('sidebarShell');
@@ -1191,7 +1287,7 @@
 
                 const form = document.createElement('form');
                 form.method = 'POST';
-                form.action = @json(route('logout'));
+                form.action = @json($isPlatformArea ? route('platform.logout') : route('logout'));
                 form.style.display = 'none';
 
                 const csrf = document.createElement('input');
@@ -1222,7 +1318,7 @@
             window.setInterval(updateDateTime, 60000);
 
             /* GREETING AND USER INITIALS */
-            const userNameFromBlade = @json(Auth::user()->name ?? 'User');
+            const userNameFromBlade = @json($layoutUser?->name ?? 'User');
             const displayUserName = userNameFromBlade || 'User';
 
             function getGreeting() {
@@ -1301,7 +1397,7 @@
                     count.style.display = 'none';
                 }
             });
-            @endauth
+            @endif
         })();
     </script>
 

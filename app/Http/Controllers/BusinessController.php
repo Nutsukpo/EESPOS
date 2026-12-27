@@ -90,6 +90,8 @@ class BusinessController extends Controller
                 'address' => $validated['address'] ?? null,
                 'tax_number' => $validated['tax_number'] ?? null,
                 'is_active' => true,
+                'subscription_required' => true,
+                'approval_status' => 'pending',
             ]);
 
             /*
@@ -150,15 +152,15 @@ class BusinessController extends Controller
         });
 
         /*
-         * Redirect to the new business dashboard.
+         * New businesses must be reviewed before workspace or billing access.
          */
         return redirect()
-            ->route('business.dashboard', [
+            ->route('business.approval.show', [
                 'business' => $business->slug,
             ])
             ->with(
                 'success',
-                'Your business has been registered successfully!'
+                'Your business application has been submitted for review.'
             );
     }
 }

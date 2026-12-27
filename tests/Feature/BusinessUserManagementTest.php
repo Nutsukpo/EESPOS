@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Branch;
 use App\Models\Business;
+use App\Models\SubscriptionPlan;
+use App\Models\BusinessSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -706,6 +708,157 @@ class BusinessUserManagementTest extends TestCase
         $this->assertTrue($staff->fresh()->hasRole('Manager'));
 
         $registrar->setPermissionsTeamId(null);
+    }
+
+
+    private function setStaffLimit(?int $limit, string $planName = 'Starter'): void
+    {
+        $this->business->forceFill(['subscription_required' => true])->save();
+
+        $plan = SubscriptionPlan::create([
+            'name' => $planName,
+            'slug' => strtolower($planName),
+            'description' => 'Test plan',
+            'billing_interval' => 'monthly',
+            'price' => 100,
+            'currency' => 'GHS',
+            'trial_days' => 0,
+            'features' => [],
+            'limits' => ['branches' => 1, 'staff' => $limit],
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        BusinessSubscription::create([
+            'business_id' => $this->business->id,
+            'subscription_plan_id' => $plan->id,
+            'plan_name' => $planName,
+            'status' => BusinessSubscription::STATUS_ACTIVE,
+            'price' => 100,
+            'currency' => 'GHS',
+            'billing_interval' => 'monthly',
+            'features_snapshot' => [],
+            'limits_snapshot' => ['branches' => 1, 'staff' => $limit],
+        ]);
+    }
+
+    private function attachStaff(string $email, string $status = 'active'): User
+    {
+        $staff = User::factory()->create(['email' => $email]);
+
+        $this->business->users()->attach($staff->id, [
+            'status' => $status,
+            'joined_at' => now(),
+        ]);
+
+        return $staff;
+    }
+
+    public function test_starter_plan_allows_three_active_staff_and_blocks_the_fourth(): void
+    {
+        $this->setStaffLimit(3);
+        $this->attachStaff('staff-one@example.test');
+        $this->attachStaff('staff-two@example.test');
+
+        $allowed = $this->actingAs($this->owner)->post(
+            route('business.users.store', $this->business),
+            [
+                'branch_id' => $this->branch->id,
+                'name' => 'Third Staff',
+                'email' => 'staff-three@example.test',
+                'password' => 'staff-test-password',
+                'password_confirmation' => 'staff-test-password',
+                'role' => 'Cashier',
+            ]
+        );
+
+        $allowed->assertRedirect(route('business.users.index', $this->business));
+        $this->assertDatabaseHas('users', ['email' => 'staff-three@example.test']);
+
+        $blocked = $this->from(route('business.users.create', $this->business))->post(
+            route('business.users.store', $this->business),
+            [
+                'branch_id' => $this->branch->id,
+                'name' => 'Fourth Staff',
+                'email' => 'staff-four@example.test',
+                'password' => 'staff-test-password',
+                'password_confirmation' => 'staff-test-password',
+                'role' => 'Cashier',
+            ]
+        );
+
+        $blocked->assertRedirect(route('business.users.create', $this->business));
+        $blocked->assertSessionHasErrors('staff');
+        $this->assertDatabaseMissing('users', ['email' => 'staff-four@example.test']);
+    }
+
+    public function test_inactive_memberships_do_not_consume_staff_seats(): void
+    {
+        $this->setStaffLimit(3);
+        $this->attachStaff('inactive-one@example.test', 'inactive');
+        $this->attachStaff('inactive-two@example.test', 'inactive');
+        $this->attachStaff('inactive-three@example.test', 'inactive');
+
+        $response = $this->actingAs($this->owner)->post(
+            route('business.users.store', $this->business),
+            [
+                'branch_id' => $this->branch->id,
+                'name' => 'First Active Staff',
+                'email' => 'first-active@example.test',
+                'password' => 'staff-test-password',
+                'password_confirmation' => 'staff-test-password',
+                'role' => 'Cashier',
+            ]
+        );
+
+        $response->assertRedirect(route('business.users.index', $this->business));
+        $this->assertDatabaseHas('users', ['email' => 'first-active@example.test']);
+    }
+
+    public function test_enterprise_plan_allows_unlimited_staff(): void
+    {
+        $this->setStaffLimit(null, 'Enterprise');
+
+        foreach (range(1, 5) as $number) {
+            $this->attachStaff("enterprise-staff-{$number}@example.test");
+        }
+
+        $response = $this->actingAs($this->owner)->post(
+            route('business.users.store', $this->business),
+            [
+                'branch_id' => $this->branch->id,
+                'name' => 'Additional Enterprise Staff',
+                'email' => 'enterprise-staff-six@example.test',
+                'password' => 'staff-test-password',
+                'password_confirmation' => 'staff-test-password',
+                'role' => 'Cashier',
+            ]
+        );
+
+        $response->assertRedirect(route('business.users.index', $this->business));
+        $this->assertDatabaseHas('users', ['email' => 'enterprise-staff-six@example.test']);
+    }
+
+    public function test_existing_business_without_subscription_requirement_remains_unlimited(): void
+    {
+        foreach (range(1, 5) as $number) {
+            $this->attachStaff("legacy-staff-{$number}@example.test");
+        }
+
+        $response = $this->actingAs($this->owner)->post(
+            route('business.users.store', $this->business),
+            [
+                'branch_id' => $this->branch->id,
+                'name' => 'Additional Legacy Staff',
+                'email' => 'legacy-staff-six@example.test',
+                'password' => 'staff-test-password',
+                'password_confirmation' => 'staff-test-password',
+                'role' => 'Cashier',
+            ]
+        );
+
+        $response->assertRedirect(route('business.users.index', $this->business));
+        $this->assertDatabaseHas('users', ['email' => 'legacy-staff-six@example.test']);
     }
 
 }

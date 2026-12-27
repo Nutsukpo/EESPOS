@@ -29,6 +29,11 @@ class EnsureBusinessAccess
             abort(403);
         }
 
+        // Suspended businesses cannot access their workspace.
+        if (!$business->is_active) {
+            abort(403, 'This business account is currently suspended. Please contact platform support.');
+        }
+
         // Check business ownership.
         $isOwner = (int) $business->owner_id === (int) $user->id;
 
