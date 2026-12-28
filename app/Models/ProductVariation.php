@@ -24,6 +24,7 @@ class ProductVariation extends Model
         'tax_rate',
         'tax_inclusive',
         'is_active',
+        'is_public',
     ];
 
     protected function casts(): array
@@ -35,6 +36,7 @@ class ProductVariation extends Model
             'tax_rate' => 'decimal:4',
             'tax_inclusive' => 'boolean',
             'is_active' => 'boolean',
+            'is_public' => 'boolean',
         ];
     }
 

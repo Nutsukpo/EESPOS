@@ -11,6 +11,11 @@
            class="btn btn-outline-secondary">
             <i class="fas fa-list me-1"></i> Products List
         </a>
+
+        <a href="{{ route('business.storefront.index', ['business' => $business->slug]) }}"
+           class="btn btn-primary">
+            <i class="fas fa-store me-1"></i> Manage Public Store
+        </a>
     </div>
 
     <form method="GET"

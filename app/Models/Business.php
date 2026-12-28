@@ -23,6 +23,7 @@ class Business extends Model
         'currency',
         'tax_number',
         'is_active',
+        'storefront_enabled',
         'subscription_required',
         'approval_status',
         'approval_rejection_reason',
@@ -36,6 +37,7 @@ class Business extends Model
         return [
             'is_active' => 'boolean',
             'subscription_required' => 'boolean',
+            'storefront_enabled' => 'boolean',
             'approved_at' => 'datetime',
             'rejected_at' => 'datetime',
             'resubmitted_at' => 'datetime',

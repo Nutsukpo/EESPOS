@@ -22,6 +22,10 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\SalesHistoryController;
 
 // ============================================
+// Public read-only business storefronts (no authentication required).
+Route::get('/shop/{business}', [App\Http\Controllers\PublicStorefrontController::class, 'show'])
+    ->name('storefront.show');
+
 // EES POS - Homepage
 // ============================================
 
@@ -392,6 +396,13 @@ Route::delete('/suppliers/{supplier}', [\App\Http\Controllers\SupplierController
                 // Product Gallery
                 Route::get('/product-gallery', [ProductController::class, 'gallery'])
                     ->name('business.products.gallery');
+
+                // Public Storefront Management (business owner only)
+                Route::get('/storefront', [\App\Http\Controllers\StorefrontManagementController::class, 'index'])
+                    ->name('business.storefront.index');
+
+                Route::patch('/storefront', [\App\Http\Controllers\StorefrontManagementController::class, 'update'])
+                    ->name('business.storefront.update');
 
                 // Products
                 Route::get('/products/export', [ProductController::class, 'export'])

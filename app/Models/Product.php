@@ -20,12 +20,14 @@ class Product extends Model
         'product_type',
         'image',
         'is_active',
+        'is_public',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_public' => 'boolean',
         ];
     }
 
