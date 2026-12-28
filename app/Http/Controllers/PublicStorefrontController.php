@@ -92,4 +92,50 @@ class PublicStorefrontController extends Controller
             'categories'
         ));
     }
+
+
+    public function product(string $business, int $product)
+    {
+        $business = Business::query()
+            ->where('slug', $business)
+            ->where('is_active', true)
+            ->where('approval_status', 'approved')
+            ->where('storefront_enabled', true)
+            ->firstOrFail();
+
+        $product = Product::query()
+            ->where('business_id', $business->id)
+            ->where('id', $product)
+            ->where('is_active', true)
+            ->where('is_public', true)
+            ->whereHas('variations', function ($query) use ($business) {
+                $query->where('business_id', $business->id)
+                    ->where('is_active', true)
+                    ->where('is_public', true);
+            })
+            ->with([
+                'category' => function ($query) use ($business) {
+                    $query->where('business_id', $business->id);
+                },
+                'variations' => function ($query) use ($business) {
+                    $query->where('business_id', $business->id)
+                        ->where('is_active', true)
+                        ->where('is_public', true)
+                        ->withSum([
+                            'inventories as public_stock_total' => function ($inventory) use ($business) {
+                                $inventory->where('business_id', $business->id)
+                                    ->whereHas('branch', function ($branch) use ($business) {
+                                        $branch->where('business_id', $business->id)
+                                            ->where('is_active', true);
+                                    });
+                            },
+                        ], 'quantity')
+                        ->orderBy('name');
+                },
+            ])
+            ->firstOrFail();
+
+        return view('storefront.product', compact('business', 'product'));
+    }
+
 }

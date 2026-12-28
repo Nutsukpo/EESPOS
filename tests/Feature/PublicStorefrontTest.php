@@ -244,4 +244,97 @@ class PublicStorefrontTest extends TestCase
         $response->assertSee('Our Public Product');
         $response->assertDontSee('Foreign Public Product');
     }
+
+
+    public function test_guest_can_view_public_product_detail_without_internal_data(): void
+    {
+        $variation = $this->createProduct('Detail Page Shirt', 'Blue Large');
+
+        $response = $this->get(route('storefront.product', [
+            $this->business->slug,
+            $variation->product_id,
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Detail Page Shirt');
+        $response->assertSee('Blue Large');
+        $response->assertSee('GHS');
+        $response->assertSee('100.00');
+        $response->assertSee('Back to shop');
+        $response->assertDontSee('PRIVATE-SKU-' . $variation->product_id);
+        $response->assertDontSee('17.1234');
+    }
+
+    public function test_private_or_inactive_product_detail_is_not_accessible(): void
+    {
+        $private = $this->createProduct(
+            'Private Detail Product',
+            'Private Option',
+            false,
+            true
+        );
+
+        $this->get(route('storefront.product', [
+            $this->business->slug,
+            $private->product_id,
+        ]))->assertNotFound();
+
+        $inactive = $this->createProduct(
+            'Inactive Detail Product',
+            'Inactive Option',
+            true,
+            true,
+            false,
+            true
+        );
+
+        $this->get(route('storefront.product', [
+            $this->business->slug,
+            $inactive->product_id,
+        ]))->assertNotFound();
+    }
+
+    public function test_product_detail_cannot_access_another_business_product(): void
+    {
+        $otherOwner = User::factory()->create();
+
+        $otherBusiness = Business::create([
+            'owner_id' => $otherOwner->id,
+            'name' => 'Another Business',
+            'slug' => 'another-business',
+            'business_type' => 'retail',
+            'currency' => 'GHS',
+            'is_active' => true,
+            'approval_status' => 'approved',
+            'storefront_enabled' => true,
+        ]);
+
+        $foreignVariation = $this->createProduct(
+            'Foreign Detail Product',
+            'Foreign Option',
+            true,
+            true,
+            true,
+            true,
+            $otherBusiness->id
+        );
+
+        $this->get(route('storefront.product', [
+            $this->business->slug,
+            $foreignVariation->product_id,
+        ]))->assertNotFound();
+    }
+
+    public function test_product_detail_is_hidden_when_storefront_is_disabled(): void
+    {
+        $variation = $this->createProduct('Disabled Store Product', 'Standard');
+
+        $this->business->update(['storefront_enabled' => false]);
+
+        $this->get(route('storefront.product', [
+            $this->business->slug,
+            $variation->product_id,
+        ]))->assertNotFound();
+    }
+
 }

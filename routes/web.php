@@ -26,6 +26,10 @@ use App\Http\Controllers\SalesHistoryController;
 Route::get('/shop/{business}', [App\Http\Controllers\PublicStorefrontController::class, 'show'])
     ->name('storefront.show');
 
+Route::get('/shop/{business}/product/{product}', [App\Http\Controllers\PublicStorefrontController::class, 'product'])
+    ->whereNumber('product')
+    ->name('storefront.product');
+
 // EES POS - Homepage
 // ============================================
 
