@@ -48,6 +48,32 @@ class StorefrontManagementController extends Controller
     {
         $this->ensureOwner($request, $business);
 
+        $baseValidated = $request->validate([
+            'storefront_enabled' => ['required', 'boolean'],
+            'public_selection' => ['nullable', 'string', 'max:1000000'],
+        ]);
+
+        // Accept compact JSON selections from the redesigned bulk-management page.
+        // Keep the existing array inputs compatible with current tests and callers.
+        if (!empty($baseValidated['public_selection'])) {
+            $selection = json_decode($baseValidated['public_selection'], true);
+
+            if (
+                !is_array($selection) ||
+                !is_array($selection['products'] ?? null) ||
+                !is_array($selection['variations'] ?? null)
+            ) {
+                throw ValidationException::withMessages([
+                    'public_selection' => 'The product selection is invalid. Please review your selections and try again.',
+                ]);
+            }
+
+            $request->merge([
+                'public_products' => $selection['products'],
+                'public_variations' => $selection['variations'],
+            ]);
+        }
+
         $validated = $request->validate([
             'storefront_enabled' => ['required', 'boolean'],
             'public_products' => ['nullable', 'array'],
